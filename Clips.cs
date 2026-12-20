@@ -4,7 +4,7 @@ namespace EduardaMascote;
 internal enum Mood
 {
     Idle, Walk, Run, Smile, Laugh, Grumpy, Sit, Sleep, Drag, Fall, Land, Jump, Wave,
-    Kiss, Bashful, Cuddle, Dog, Pet, Watch, Doll, Fetch, Rope, Dance, Cola, Offer, Flex, Candy
+    Kiss, Bashful, Cuddle, Dog, Pet, Watch, Doll, Fetch, Rope, Dance, Cola, Offer, Flex, Candy, Rainbow, Reply, Rescue, Noodles, Cry, Makeup, Boss, Scroll, Selfie, Stretch
 }
 internal enum Touch { Normal, Kisses, Strokes }
 
@@ -53,7 +53,10 @@ internal static class Clips
             Mood.Pet => t<160 ? 30 : Loop(t-160,530,42,43,43,42,43),
             Mood.Watch => Keys(t,(48,650),(49,1050),(50,420),(51,170),(52,630),(53,380),(52,620),(51,240),(48,900)),
             Mood.Doll => t<150 ? 36 : Loop(t-150,410,54,55,56,57,58,57,58,59,59,59,55),
-            Mood.Fetch => Keys(t,(60,730),(61,340),(62,420),(63,775),(64,750),(65,1520),(64,450)),
+            Mood.Fetch => Keys(t,(60,650),(61,330),(62,570),(63,2870),(64,840),(65,1140),(64,400)),
+            Mood.Rainbow => t<540 ? 1 : t<2620 ? 50 : t<3000 ? 2 : 18,
+            Mood.Reply => Keys(t,(24,240),(25,250),(26,270),(28,540),(27,1100),(28,520),(27,1350),(26,360)),
+            Mood.Rescue => Keys(t,(48,760),(50,720),(25,540),(28,540),(62,1040),(25,1380),(22,870),(5,1610),(3,520)),
             Mood.Rope => Loop(t,106,66,67,68,69,70,71),
             Mood.Dance => Loop(t,205,72,73,74,75,76,77,74,73,72,75,77,76),
             Mood.Cola => Keys(t,(78,600),(79,380),(80,1180),(79,290),(78,630),(3,220)),

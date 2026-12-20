@@ -20,6 +20,7 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        Extras.Load();
         if (args.Contains("--self-test"))
         {
             try
@@ -43,6 +44,13 @@ internal static class Program
 
 internal sealed class MascotWindow : Window
 {
+    private readonly SideStage stage = new();
+    private readonly Music spotify = new();
+    private readonly Wardrobe closet = new();
+    private Shake shaking = new();
+    private double cooldown, lastClickTime=-10, nextRescue, nextCry;
+    private bool rude, sick, musicDance, rescueEnabled=true;
+    private bool DanceAllowed => spotify.Enabled && spotify.Playing && auto && funArt!=null && touch==Touch.Normal;
     private readonly Grid root = new();
     private readonly Border balloon = new();
     private readonly TextBlock speech = new();
@@ -63,7 +71,7 @@ internal sealed class MascotWindow : Window
     private (string Text,string Mood)? pending;
     private double Now => time.Elapsed.TotalSeconds;
     private double Floor => Math.Max(SystemParameters.WorkArea.Top,SystemParameters.WorkArea.Bottom - Height + 2);
-    private bool Airborne => mood is Mood.Fall or Mood.Land or Mood.Drag;
+    private bool Airborne => mood is Mood.Fall or Mood.Land or Mood.Drag or Mood.Rainbow;
     private readonly Random random = new();
     private readonly Queue<DateTime> clicks = new();
     private readonly ScaleTransform spriteScale = new(1, 1);
@@ -161,7 +169,11 @@ internal sealed class MascotWindow : Window
 
         Loaded += (_, _) =>
         {
+            closet.Load();
+            nextRescue=Now+random.Next(72,151);
+            nextCry=Now+random.Next(165,320);
             LoadExistingSprite();
+            Extras.Organize();
             if (frames.Length == 0) ImportSprite();
             clock.Tick += (_, _) => Tick();
             clock.Start();
@@ -170,7 +182,7 @@ internal sealed class MascotWindow : Window
         };
         Closed += (_, _) =>
         {
-            clock.Stop();
+            clock.Stop(); stage.Close();
             phone?.Dispose();
             if (tray != null) { tray.Visible = false; tray.Dispose(); }
         };
@@ -197,9 +209,20 @@ internal sealed class MascotWindow : Window
         Item("Voltar ao clique normal",ResetTouch);
         menu.Items.Add(new Separator());
         var pets=Group("Chanel");
-        Item("Jogar bolinha",()=>Play(Mood.Fetch,4900),pets);
+        Item("Jogar bolinha",()=>Play(Mood.Fetch,6760),pets);
+        Item("Resgatar a Chanel",()=>Play(Mood.Rescue,7900),pets);
         Item("Pegar no colo",()=>Play(Mood.Dog,7300),pets);
         Item("Fazer carinho na Chanel",()=>Play(Mood.Pet,5600),pets);
+        Item("Me responde • WhatsApp",()=>Play(Mood.Reply,4570));
+        var life=Group("Dia a dia");
+        Item("Comer Cup Noodles",()=>Play(Mood.Noodles,6900),life);
+        Item("Mexer no TikTok",()=>Play(Mood.Scroll,10800),life);
+        Item("Retocar maquiagem",()=>Play(Mood.Makeup,5620),life);
+        Item("Óculos • Like a boss",()=>Play(Mood.Boss,4470),life);
+        Item("Tirar selfies",()=>Play(Mood.Selfie,5440),life);
+        Item("Chorinho",()=>Play(Mood.Cry,4590),life);
+        Item("Sorrir e acenar",()=>Play(Mood.Wave,2770),life);
+        Item("Espreguiçar",()=>Play(Mood.Stretch,2970),life);
         var play=Group("Brincadeiras");
         Item("Olhar e apontar",()=>Play(Mood.Watch,4750),play);
         Item("Brincar de boneca",()=>Play(Mood.Doll,8500),play);
@@ -225,6 +248,16 @@ internal sealed class MascotWindow : Window
         Item("Colar imagem da área de transferência", Paste,art);
         Item("Abrir pasta das cartelas", OpenAlbum,art);
         var options=Group("Preferências");
+        void Toggle(string title,Func<bool> read,Action<bool> set)
+        {
+            var choice=new MenuItem{Header=title,IsCheckable=true};
+            choice.Click+=(_,_)=>set(choice.IsChecked);
+            menu.Opened+=(_,_)=>choice.IsChecked=read();
+            options.Items.Add(choice);
+        }
+        Toggle("Dançar com Spotify",()=>spotify.Enabled,v=>spotify.Enabled=v);
+        Toggle("Resgate aleatório",()=>rescueEnabled,v=>rescueEnabled=v);
+        Item("Restaurar roupa original",()=>{try{closet.Set(new int[10]);shownFrame=-1;}catch(Exception ex){Error(ex);}},options);
         var check=new MenuItem{Header="Movimentos automáticos",IsCheckable=true,IsChecked=true};
         options.Items.Add(check); menu.Opened+=(_,_)=>check.IsChecked=auto;
         check.Click+=(_,_)=>{auto=check.IsChecked;if(!Airborne){ResetTouch();Change(Mood.Idle,0);}};
@@ -266,7 +299,7 @@ internal sealed class MascotWindow : Window
     {
         double bottom = Top + Height;
         if(Airborne)return;
-        factor = newFactor;
+        factor = newFactor;shownFrame=-1;
         fx.Height=252*factor;
         Width = 252 * factor;
         speech.FontSize = 14 * factor;
@@ -319,7 +352,7 @@ internal sealed class MascotWindow : Window
     private void RefreshArt()
     {
         if(mainArt==null && classic==null && funArt==null)return;
-        frames=new ImageSource[96];
+        closet.Clear();frames=new ImageSource[96];
         for(int i=0;i<48;i++)
         {
             int backup=i switch { 6 or 7 or 8 or 9 or 10 or 11=>25,12 or 13 or 14 or 15 or 16 or 17=>29,
@@ -388,7 +421,7 @@ internal sealed class MascotWindow : Window
         RefreshArt();
         if(mainArt!=null && funArt!=null)
         {
-            try { Album.Export(frames); } catch(Exception ex){ Error(ex); }
+            try { Album.Export(frames);Extras.Organize(); } catch(Exception ex){ Error(ex); }
         }
         if(!Airborne)Play(Mood.Wave,2000);
     }
@@ -417,12 +450,13 @@ internal sealed class MascotWindow : Window
         if(!dragging && Math.Abs(dx)+Math.Abs(dy)>(holdingPet?35:6))
         {
             ResetTouch(); dragging=true; holdingPet=false; retiringLeaf=false;
+            shaking=new Shake();sick=false;
             clicks.Clear();
             Change(Mood.Drag,0);
         }
         if(dragging)
         {
-            Left=origin.X+dx; Top=origin.Y+dy; Clamp();
+            shaking.Sample(dx,dy,Now,factor); sick=shaking.Dizzy; Left=origin.X+dx; Top=origin.Y+dy; Clamp();
         }
     }
 
@@ -446,7 +480,7 @@ internal sealed class MascotWindow : Window
     private void ResetTouch()
     {
         touch=Touch.Normal; modeUntil=0; holdingPet=false; petUntil=0; kisses=0;
-        clicks.Clear(); sprite.Cursor=Cursors.Hand;
+        clicks.Clear(); cooldown=0;rude=false; angryExit=false;sprite.Cursor=Cursors.Hand;
         if(mood==Mood.Cuddle)Change(Mood.Idle,0);
     }
     private void SelectTouch(Touch selected)
@@ -477,13 +511,24 @@ internal sealed class MascotWindow : Window
 
     private void HandleClick()
     {
-        var now=DateTime.UtcNow;
+        var now=DateTime.UtcNow;double stamp=Now;
+        if(stamp-lastClickTime>3.2){clicks.Clear();cooldown=0;rude=false;}
+        lastClickTime=stamp;
+        if(angryExit || (mood==Mood.Run && stamp<cooldown))
+        {
+            cooldown=stamp+3.2;
+            if(!phoneSpeech)Bubble("@!#@$%",1450,false);
+            return;
+        }
         clicks.Enqueue(now);
         while(clicks.Count>0 && now-clicks.Peek()>TimeSpan.FromSeconds(3.2))clicks.Dequeue();
         int count=clicks.Count;
-        if(count>=8) {angryExit=true;clicks.Clear();Change(Mood.Grumpy,880);}
-        else if(count>=3) Change(Mood.Grumpy,1950);
-        else Change(count==2 ? Mood.Laugh:Mood.Smile,1430);
+        if(stamp<cooldown)count=Math.Max(5,count);
+        if(count>=5)cooldown=stamp+3.2;
+        rude=count>=7;
+        if(count>=8) {angryExit=true;Change(Mood.Grumpy,1030);}
+        else if(count>=3)Change(Mood.Grumpy,1950);
+        else Change(count==2?Mood.Laugh:Mood.Smile,1430);
         if(count>=5 && !phoneSpeech) Bubble(new[]{"@!#@$%!!","&%$#@!!","#@$%!","@!#@$"}[random.Next(4)],1900,false);
     }
     private void Play(Mood m,int duration)
@@ -502,12 +547,22 @@ internal sealed class MascotWindow : Window
 
     private void Change(Mood next,int ms)
     {
+        if(mood is Mood.Fetch or Mood.Rescue)stage.Close();
+        musicDance=false;
+        if(next!=Mood.Grumpy)rude=false;
         mood=next; entered=DateTime.UtcNow;
         until=ms==0 ? DateTime.MaxValue:entered.AddMilliseconds(ms);
         if(next==Mood.Idle)nextActivity=entered.AddMilliseconds(random.Next(3100,7200));
         if(next is not (Mood.Walk or Mood.Run))facing=1;
         if(next is not (Mood.Grumpy or Mood.Run or Mood.Walk))angryExit=false;
         if(next==Mood.Watch)lastGaze=-1;
+        if(next==Mood.Rescue)nextRescue=Now+random.Next(200,435);
+        if(next==Mood.Cry)nextCry=Now+random.Next(290,560);
+        if(next is Mood.Fetch or Mood.Rescue)
+        {
+            var work=SystemParameters.WorkArea; facing=Left+Width/2<work.Left+work.Width/2?1:-1;
+            if(IsVisible)stage.Open(this,next,factor,(int)facing);
+        }
         if(next is Mood.Kiss or Mood.Candy)lastPop=Now;
         RenderFrame();
     }
@@ -559,12 +614,21 @@ internal sealed class MascotWindow : Window
         (Mood.Pet,4300),(Mood.Dog,6300),(Mood.Sleep,12200),(Mood.Kiss,2300),
         (Mood.Laugh,1850),(Mood.Jump,960),(Mood.Walk,0),
         (Mood.Watch,4670),(Mood.Watch,4670),(Mood.Doll,8430),(Mood.Rope,5100),
-        (Mood.Fetch,4900),(Mood.Dance,5020),(Mood.Cola,3200),(Mood.Offer,3650),
+        (Mood.Fetch,6760),(Mood.Dance,5020),(Mood.Cola,3200),(Mood.Offer,3650),
         (Mood.Flex,3800),(Mood.Walk,0),(Mood.Walk,0),(Mood.Watch,4670)
     };
     private Mood previous=Mood.Idle;
     private void NextActivity()
     {
+        switch(random.Next(14))
+        {
+            case 0: case 1: Change(Mood.Scroll,random.Next(7300,13800));return;
+            case 2: Change(Mood.Noodles,6900);return;
+            case 3: Change(Mood.Selfie,5440);return;
+            case 4: Change(Mood.Boss,4470);return;
+            case 5: Change(Mood.Makeup,5620);return;
+            case 6: Change(Mood.Stretch,2970);return;
+        }
         int limit=funArt==null?12:Actions.Length;
         var action=Actions[random.Next(limit)];
         if(action.Mood==previous) action=Actions[random.Next(limit)];
@@ -583,6 +647,18 @@ internal sealed class MascotWindow : Window
             PositionBubble(Top+Height);
         }
         if (frames.Length==0 || uiBusy)return;
+        if(IsVisible) _=spotify.Poll(stamp);
+        if(musicDance&&!DanceAllowed)Change(Mood.Idle,0);
+        if(!menuOpen && !pressed && !phoneSpeech && touch==Touch.Normal && stamp>=cooldown && auto && pending==null &&
+           (mood==Mood.Idle || musicDance || mood==Mood.Scroll || mood==Mood.Sleep || (mood==Mood.Walk && !angryExit)))
+        {
+            if(rescueEnabled && stamp>=nextRescue)Change(Mood.Rescue,7900);
+            else if(stamp>=nextCry)Change(Mood.Cry,4590);
+            else if(!musicDance && DanceAllowed)
+            {
+                Change(Mood.Dance,0);musicDance=true;
+            }
+        }
         if(!pressed && touch!=Touch.Normal && stamp>modeUntil)ResetTouch();
         if(dragging)
         {
@@ -626,10 +702,11 @@ internal sealed class MascotWindow : Window
             else if(now>=until)
             {
                 if(mood==Mood.Land)retiringLeaf=false;
-                if(angryExit)StartWalk(true);
+                if(mood==Mood.Land && sick){sick=false;Change(Mood.Rainbow,3370);}
+                else if(angryExit)StartWalk(true);
                 else Change(Mood.Idle,0);
             }
-            else if(auto && touch==Touch.Normal && mood==Mood.Idle && now>=nextActivity && !phoneSpeech)NextActivity();
+            else if(auto && touch==Touch.Normal && mood==Mood.Idle && now>=nextActivity && !phoneSpeech && stamp>=cooldown)NextActivity();
             if(!Airborne && pending is { } msg)
             {
                 pending=null;
@@ -711,7 +788,20 @@ internal sealed class MascotWindow : Window
             case Mood.Dog: roll=t>1.35 ? 2.4*Math.Sin(3.5*t):0; break;
             case Mood.Doll: roll=Math.Sin(5*t)*1.8; break;
             case Mood.Fetch:
-                if(t>=1.07 && t<=2.265)fx.Throw=(t-1.07)/1.195;
+            case Mood.Rescue:
+                stage.Update(t);
+                break;
+            case Mood.Rainbow:
+                roll=t<.68?Math.Sin(t*15)*6:Math.Sin(t*12)*.8;
+                break;
+            case Mood.Reply:
+                dx=t>1.3&&t<4.25 ? Math.Sin(t*24)*1.75 : 0;
+                break;
+            case Mood.Cry: scale=1+Math.Sin(t*17)*.012;break;
+            case Mood.Scroll: roll=Math.Sin(t*2.5)*1.7;break;
+            case Mood.Wave: dx=2.5*Math.Sin(7*t);break;
+            case Mood.Selfie: roll=2.25*Math.Sin(4.2*t);break;
+            case Mood.Boss: bob=-2*Hop((t-1)/.6);
                 break;
             case Mood.Offer: sx=1+.022*Hop((t-.7)/1.8);break;
             case Mood.Candy:
@@ -726,7 +816,17 @@ internal sealed class MascotWindow : Window
                 if(t>1 && at-lastPop>.48 && t<4.2){fx.Pop(random.Next(70,174),135,at,2);lastPop=at;}
                 break;
         }
-        if(frame!=shownFrame){sprite.Source=frames[frame];shownFrame=frame;}
+        frame=Extras.Pick(mood,t,frame,rude,sick);
+        fx.Dizzy=(mood==Mood.Drag && sick) || (mood==Mood.Rainbow && t<.8);
+        fx.Elapsed=t;
+        fx.Action=mood is Mood.Rainbow or Mood.Reply or Mood.Scroll or Mood.Selfie or Mood.Boss ? mood:Mood.Idle;
+        if(mood==Mood.Drag && sick)roll+=Math.Sin(8*t)*5;
+        if(frame!=shownFrame)
+        {
+            var src=frame<96 ? frames[frame] : Extras.Frames[frame-96];
+            sprite.Margin=new Thickness(0,closet.Plain?0:-31.5*factor,0,0);
+            sprite.Source=closet.Frame(src,frame);shownFrame=frame;
+        }
         spriteScale.ScaleX=facing*sx; spriteScale.ScaleY=scale;
         tilt.Angle=roll; offset.X=dx*factor;offset.Y=bob*factor;
         fx.Advance(at);
@@ -796,7 +896,38 @@ internal sealed class MascotWindow : Window
         w.HandleClick();
         Require(w.speech.Text.Contains('@') && !w.speech.Text.Any(char.IsLetter),"censored click");
         for(int i=0;i<3;i++)w.HandleClick();
-        Require(w.angryExit,"angry exit");
+        Require(w.angryExit && w.rude,"angry exit");
+        for(int repeated=0;repeated<35;repeated++) w.HandleClick();
+        Require(w.mood==Mood.Grumpy && w.angryExit,"never smile on repeated clicks");
+        w.StartWalk(true);w.HandleClick();
+        Require(w.mood==Mood.Run,"escape immune to clicks");
+        var motion=new Shake();
+        for(int n=0;n<6;n++)motion.Sample(46*n,0,.09*n,1);
+        Require(!motion.Dizzy,"normal drag");
+        for(int n=0;n<7;n++)motion.Sample(n%2==0?65:-65,10,.7+.12*n,1);
+        Require(motion.Dizzy,"quick reversals");
+        Require(Extras.Frames.All(img=>img!=null && img.Width==240 && img.Height==190),"bonus frames");
+        Require(SideStage.Fetch(2.92,400).Back && SideStage.Fetch(4.41,400).Dog<100,"Chanel comes back");
+        var drawing=new DrawingVisual();
+        using(var dc=drawing.RenderOpen())
+        {
+            for(double beat=0;beat<7.9;beat+=.12)
+            {
+                SideStage.Paint(dc,Mood.Fetch,beat,400); SideStage.Paint(dc,Mood.Rescue,beat,400);
+                Reactions.Draw(dc,Mood.Scroll,beat,false); Reactions.Draw(dc,Mood.Rainbow,beat,true);
+            }
+        }
+        for(int n=0;n<8;n++)
+        {
+            int[] look={n%6,2,n%6,4,n%5,6,n,13,n%6,n%6};
+            Require(Wardrobe.Preview(Extras.Frames[84],look).Length>400,"outfit image");
+            w.closet.Set(look,false);
+            foreach(var i in new[]{0,11,26,39,63,72,93,103,155,188}) w.closet.Frame(i>=96 ? Extras.Frames[i-96]:w.frames[i],i);
+        }
+        w.closet.Set(new int[10],false);
+        Require(Music.Matches("Spotify.exe",Windows.Media.Control.GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
+            && !Music.Matches("Spotify.exe",Windows.Media.Control.GlobalSystemMediaTransportControlsSessionPlaybackStatus.Paused)
+            && !Music.Matches("Browser",Windows.Media.Control.GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing),"Spotify filter");
         w.ReceiveMessage("","wave");
         Require(w.speech.Text=="" && w.balloon.Visibility==Visibility.Hidden,"no accidental empty message");
         w.SelectTouch(Touch.Kisses);
@@ -822,11 +953,27 @@ internal sealed class MascotWindow : Window
     }
 
 
+    private System.Threading.Tasks.Task<string> LookRequest(string path,int[]? values)
+        => Dispatcher.InvokeAsync(()=>
+        {
+            if(phone==null||frames.Length==0)throw new InvalidOperationException();
+            var outfit=values??closet.Current;
+            if(path=="/dress")
+            {
+                closet.Set(outfit);
+                shownFrame=-1;
+                if(!Airborne && !pressed && !angryExit && Now>cooldown)Change(Mood.Wave,1800);
+                else RenderFrame();
+            }
+            var avatar=Convert.ToBase64String(Wardrobe.Preview(frames[0],outfit));
+            return System.Text.Json.JsonSerializer.Serialize(new {look=outfit,avatar,full=mainArt!=null&&funArt!=null});
+        }).Task;
+
     private void ConnectPhone()
     {
         if (phone == null)
         {
-            try { phone = PhoneServer.Start((message, reaction) => Dispatcher.BeginInvoke(new Action(() => ReceiveMessage(message, reaction)))); }
+            try { phone = PhoneServer.Start((message, reaction) => Dispatcher.BeginInvoke(new Action(() => ReceiveMessage(message, reaction))),LookRequest); }
             catch (Exception ex) { MessageBox.Show(this, ex.Message, "Conexão pelo celular", MessageBoxButton.OK, MessageBoxImage.Information); return; }
         }
 
@@ -834,7 +981,7 @@ internal sealed class MascotWindow : Window
             WindowStartupLocation = WindowStartupLocation.CenterScreen, Topmost = true, Background = new SolidColorBrush(Color.FromRgb(250, 245, 248)) };
         var panel = new StackPanel { Margin = new Thickness(22) };
         panel.Children.Add(new TextBlock { Text = "Conecte a Eduarda", FontSize = 21, FontWeight = FontWeights.Bold, Margin = new Thickness(0,0,0,12) });
-        panel.Children.Add(new TextBlock { Text = "No mesmo Wi-Fi, aponte a câmera para o QR Code. Quem tiver o link poderá enviar recados até você desconectar.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,0,0,12) });
+        panel.Children.Add(new TextBlock { Text = "No mesmo Wi-Fi, aponte a câmera para o QR Code. O link libera recados, o provador da mascote e as ações até você desconectar.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,0,0,12) });
         string link = phone.Link;
         var qr = new Image { Source = MakeQr(link), Width = 212, Height = 212, Margin = new Thickness(0, 0, 0, 12) };
         RenderOptions.SetBitmapScalingMode(qr, BitmapScalingMode.NearestNeighbor);
@@ -867,10 +1014,13 @@ internal sealed class MascotWindow : Window
         ResetTouch();
         var (next,ms)=reaction switch
         {
-            "laugh"=>(Mood.Laugh,2550),"angry"=>(Mood.Grumpy,3200),"kiss"=>(Mood.Kiss,2350),
+            "rescue"=>(Mood.Rescue,7900),"whatsapp"=>(Mood.Reply,4570),
+            "noodles"=>(Mood.Noodles,6900),"cry"=>(Mood.Cry,4590),"makeup"=>(Mood.Makeup,5620),
+            "boss"=>(Mood.Boss,4470),"scroll"=>(Mood.Scroll,10500),"selfie"=>(Mood.Selfie,5440),
+            "stretch"=>(Mood.Stretch,2970),"laugh"=>(Mood.Laugh,2550),"angry"=>(Mood.Grumpy,3200),"kiss"=>(Mood.Kiss,2350),
             "dog"=>(Mood.Dog,7700),"pet"=>(Mood.Pet,5600),"sleep"=>(Mood.Sleep,11300),
             "wave"=>(Mood.Wave,2200),"watch"=>(Mood.Watch,4600),"dance"=>(Mood.Dance,4950),
-            "candy"=>(Mood.Candy,4740),"fetch"=>(Mood.Fetch,4890),"doll"=>(Mood.Doll,8040),
+            "candy"=>(Mood.Candy,4740),"fetch"=>(Mood.Fetch,6760),"doll"=>(Mood.Doll,8040),
             "rope"=>(Mood.Rope,5020),"flex"=>(Mood.Flex,3850),"offer"=>(Mood.Offer,3570),
             "cola"=>(Mood.Cola,3310),"stroke"=>(Mood.Cuddle,2600),_=>(Mood.Smile,2300)
         };

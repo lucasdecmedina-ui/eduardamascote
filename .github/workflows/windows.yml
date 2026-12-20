@@ -1,4 +1,4 @@
-name: Build Windows
+name: Eduarda Windows e Android
 on:
   push:
     branches: [main]
@@ -27,8 +27,42 @@ jobs:
             if (Test-Path -LiteralPath 'test-failure.txt') { Get-Content -LiteralPath 'test-failure.txt' }
             throw "Mascot self-test failed: $($result.ExitCode)"
           }
+      - name: Include new sprite sheets
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist/Cartelas
+          Copy-Item -LiteralPath Cartelas/Reacoes.png,Cartelas/Cotidiano.png -Destination dist/Cartelas
       - uses: actions/upload-artifact@v4
         with:
           name: EduardaMascote-Windows
-          path: dist/EduardaMascote.exe
+          path: |
+            dist/EduardaMascote.exe
+            dist/Cartelas/*.png
+          if-no-files-found: error
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Compile Android
+        working-directory: android
+        run: |
+          gradle assembleRelease --no-daemon --console=plain
+          cp build/outputs/apk/release/*.apk Eduarda.apk
+          unzip -p Eduarda.apk assets/Painel.html | cmp - ../Painel.html
+          SIGNER=$(find "$ANDROID_HOME/build-tools/" -type f -name apksigner | sort -V | tail -n1)
+          "$SIGNER" verify --verbose Eduarda.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Eduarda-Android
+          path: android/Eduarda.apk
           if-no-files-found: error

@@ -62,6 +62,8 @@ internal sealed class Effects : FrameworkElement
     private readonly List<(double X,double Y,double Born,double V,double Size)> hearts=new();
     internal double Time, Elapsed, Opening, Tilt, Stroke, Blush;
     internal bool Petting;
+    internal bool Dizzy;
+    internal Mood Action;
     internal double Throw = -1;
     internal double Pulse;
     public Effects()
@@ -83,7 +85,7 @@ internal sealed class Effects : FrameworkElement
     {
         Time=now;
         for(int i=hearts.Count-1;i>=0;i--) if(now-hearts[i].Born>1.05) hearts.RemoveAt(i);
-        if (Opening>0 || Petting || Blush>0 || Throw>=0 || Pulse>0 || hearts.Count>0 || painted)
+        if (Dizzy || Action!=Mood.Idle || Opening>0 || Petting || Blush>0 || Throw>=0 || Pulse>0 || hearts.Count>0 || painted)
             InvalidateVisual();
     }
 
@@ -94,7 +96,7 @@ internal sealed class Effects : FrameworkElement
         var k=ActualWidth/252;
         if(k<=0)return;
         dc.PushTransform(new ScaleTransform(k,k));
-        painted=Opening>0 || Petting || Blush>0 || Throw>=0 || Pulse>0 || hearts.Count>0;
+        painted=Dizzy || Action!=Mood.Idle || Opening>0 || Petting || Blush>0 || Throw>=0 || Pulse>0 || hearts.Count>0;
         if(Opening>0)
         {
             dc.PushTransform(new RotateTransform(Tilt,126,65));
@@ -106,6 +108,7 @@ internal sealed class Effects : FrameworkElement
             dc.DrawImage(Leaf,new Rect(126-110*open,68-65*open,220*open,79*open));
             dc.Pop();
         }
+        Reactions.Draw(dc,Action,Elapsed,Dizzy);
         if(Petting)
         {
             double s=Math.Sin(Stroke), c=Math.Cos(Stroke*2);
