@@ -9,6 +9,8 @@
 
 ### Armário
 
+![Cinco looks em doze poses da mascote com cabelo liso](Provador.jpg)
+
 - **Blusas** reúne camisas, tomara que caia e modelos Bad girl 2000 com estrela, borboleta, zebra e baby tee.
 - **Vestidos** inclui cinco modelos. Ao selecionar calça ou saia, a mascote volta à blusa básica. O vestido usa uma única cor e guarda a escolha anterior da parte de baixo.
 - **Calças e saias**, **Meias** e **Calçados** permitem combinar cada peça e cor. **Acessórios** inclui chapéus, óculos, presilha, brinco e flor.
