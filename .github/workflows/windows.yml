@@ -53,6 +53,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Verify outfit picker and phone commands
+        run: node tests/armario.mjs
       - name: Check preinstalled SDK
         run: test -d "$ANDROID_HOME/platforms"
       - uses: gradle/actions/setup-gradle@v4

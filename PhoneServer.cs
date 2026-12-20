@@ -76,11 +76,11 @@ internal sealed class PhoneServer : IDisposable
         }
         string requested="";
         server.wardrobe=(path,look)=>{requested=path;return Task.FromResult("{\"ok\":true}");};
-        foreach(string pose in new[]{"walk","sit","dance","chanel","wave","unknown"})
+        foreach(string previewPose in new[]{"walk","sit","dance","chanel","wave","unknown"})
         {
-            using var data=new StringContent(JsonSerializer.Serialize(new {key=server.key,look=new[]{16,2,12,0,10,3,0,0,1,5,2,15},pose}),Encoding.UTF8,"application/json");
+            using var data=new StringContent(JsonSerializer.Serialize(new {key=server.key,look=new[]{16,2,12,0,10,3,0,0,1,5,2,15},pose=previewPose}),Encoding.UTF8,"application/json");
             using var preview=await http.PostAsync(new Uri(page,"/preview"),data);
-            if(!preview.IsSuccessStatusCode || requested!=(pose=="unknown"?"/preview":"/"+pose))return false;
+            if(!preview.IsSuccessStatusCode || requested!=(previewPose=="unknown"?"/preview":"/"+previewPose))return false;
         }
         async Task<int> Dress(string secret,int[] look)
         {
