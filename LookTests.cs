@@ -42,6 +42,14 @@ internal static class LookTests
                     int end=(Poses.Map[i].EyeY+15)*960;
                     if(!original.AsSpan(0,end).SequenceEqual(result.AsSpan(0,end)))throw new Exception("face affected "+i);
                 }
+                if(i is 0 or 8 or 37 or 47 or 74 or 183)
+                {
+                    using var bytes=new MemoryStream(Wardrobe.Preview(src,suit,i));
+                    var copy=Atlas.Read(bytes);
+                    var pixels=new byte[result.Length];
+                    new FormatConvertedBitmap(copy,PixelFormats.Pbgra32,null,0).CopyPixels(new Int32Rect(0,32,240,190),pixels,960,0);
+                    if(pixels.Where((v,j)=>Math.Abs(v-result[j])>2).Any())throw new Exception("preview differs "+i);
+                }
                 if(i==0&&!original.Where((v,j)=>j>960*104&&j%4!=3&&Math.Abs(v-result[j])>=24).Any())
                     throw new Exception("outfit unchanged");
             }
@@ -57,7 +65,7 @@ internal static class LookTests
 
     private static void Sheet()
     {
-        int[] poses={0,7,13,37,47,74,97,114,145,176,180,188};
+        int[] poses={0,8,14,37,47,74,96,114,145,168,176,183};
         int w=poses.Length*142,h=Fits.Length*174;
         var sheet=new DrawingVisual();
         var wardrobe=new Wardrobe();

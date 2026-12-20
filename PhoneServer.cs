@@ -74,7 +74,14 @@ internal sealed class PhoneServer : IDisposable
             using var reply = await http.PostAsync(endpoint, json);
             return (int)reply.StatusCode;
         }
-        server.wardrobe=(path,look)=>Task.FromResult("{\"ok\":true}");
+        string requested="";
+        server.wardrobe=(path,look)=>{requested=path;return Task.FromResult("{\"ok\":true}");};
+        foreach(string pose in new[]{"walk","sit","dance","chanel","wave","unknown"})
+        {
+            using var data=new StringContent(JsonSerializer.Serialize(new {key=server.key,look=new[]{16,2,12,0,10,3,0,0,1,5,2,15},pose}),Encoding.UTF8,"application/json");
+            using var preview=await http.PostAsync(new Uri(page,"/preview"),data);
+            if(!preview.IsSuccessStatusCode || requested!=(pose=="unknown"?"/preview":"/"+pose))return false;
+        }
         async Task<int> Dress(string secret,int[] look)
         {
             using var json=new StringContent(JsonSerializer.Serialize(new { key=secret,look }), Encoding.UTF8,"application/json");

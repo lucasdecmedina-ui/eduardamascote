@@ -78,7 +78,7 @@ internal sealed class Wardrobe
     // Coordinates relative to the hem, with separate cutouts for props crossing the torso.
     private static bool InFront(int i,int x,int y)=>i switch
     {
-        42=>x>22,43 or 44=>x>4 && y<19,45 or 46 or 47=>x>2 && y<12,
+        42=>x>22,43 or 44=>x>4 && y<19,45 or 46 or 47=>x>4 && y< -4 || x>17 && y<10,
         54=>x>1 && y<11,55=>x>15 && y<4,56=>x>6 && y<4,57=>x>0 && y<15,
         58 or 59=>x>2 && y<10,64 or 65=>x>10,
         78=>x>=-8 && x<18 && y<14,79 or 80=>x>6 && y< -16,
@@ -86,9 +86,11 @@ internal sealed class Wardrobe
         90 or 91=>Math.Abs(x)<17 && y<0,
         104 or 105 or 106=>x>24,110=>x>=-4 && y<9,
         111 or 112 or 113=>x>16 && y<4,134 or 135 or 136 or 137=>x>7 && y< -6,
-        >=144 and <=148=>x>=-10 && x<=41 && y<31,
+        144=>x>=-4 && x<=40 && y<31,
+        145=>x>=-2 && x<=36 && y<31,
+        146 or 147 or 148=>x>=0 && x<=40 && y<31,
         >=156 and <=161=>x> -1 && y<4,162 or 163=>x> -9 && y<9,
-        >=168 and <=173=>x>=-6 && x<33 && y<10,179=>x>=-5 && y<8,
+        >=168 and <=173=>x>=-3 && x<33 && y<7,179=>x>=-5 && y<8,
         _=>false
     };
     private static bool Seated(int i)=>i is 30 or 34 or (>=36 and <=44) or (>=54 and <=59)
@@ -116,6 +118,8 @@ internal sealed class Wardrobe
         }
         var pix=(byte[])original.Clone();
         bool fitted=i is not (30 or 31 or 32 or 33 or 34 or 41 or 43 or 44 or 63 or 64 or 65 or 93 or 94 or 96 or 97 or 98 or 101 or 103 or 104 or 105 or 106 or 107 or 115 or 188);
+        bool folded=i is 37 or 40 or 41 or (>=54 and <=59) or 64 or 65 or 107 or (>=144 and <=149) or (>=168 and <=173) or 186 or 187;
+        bool upright=fitted && !sitting && !side && Math.Abs(p.ShoeL-p.ShoeR)<=2;
         int shift=i is >=12 and <=17 ? 11 : i is 30 or 44 or 63 or 64 or 104 or 105 or 106 or 119 ? 8:0;
         for(int py=Math.Max(p.EyeY+16,p.Waist-38);py<190;py++)
         for(int px=56;px<=184;px++)
@@ -124,7 +128,8 @@ internal sealed class Wardrobe
             if(InFront(i,x,y))continue;
             int alpha=original[k+3],b=original[k],g=original[k+1],r=original[k+2];
             int seam=x<0?p.ShoeL:p.ShoeR,ankle=py-seam;
-            bool foot=ankle>=0 && y>=1;
+            bool foot=ankle>=0 && y>=1 && (!folded || m<=18);
+            if(folded && i is 41 or 64 or 65 or 107 or 187)foot=false;
             int radius=y<0?34:sitting?55:side?64:i is 74 or 76 or 77 or 115 or (>=96 and <=98) or 33?54:36;
             if(Math.Abs(x-(y<0?shift:0))>radius)continue;
             // Original ink is retained along the outline and at the seams.
@@ -137,6 +142,7 @@ internal sealed class Wardrobe
             double width=(side?16:18)+y*(bottom==12 && !dress ? 0.42 : 0.72);
             int drift=side?(int)(-y*.28):0;
             double cross=Math.Abs(x-drift);
+            if(y>=0 && y<=hem)hem-=(int)(2.8*cross*cross/(width*width));
             bool overlay=flare && y<=hem && cross<=width && !foot;
             if(overlay)
             {
@@ -198,7 +204,8 @@ internal sealed class Wardrobe
                 int local=Math.Abs(x)-14;
                 if(shoe<=5)
                 {
-                    if(ankle>11 || shoe==1&&light>125 || shoe==4&&ankle<6){dye=Cream;f=.95;}
+                    if(ankle>11 && !folded || shoe==1&&light>125 || shoe==4&&ankle<6){dye=Cream;f=Math.Clamp(light/100.0,.46,1.0);}
+                    if(shoe==0 && light>160){dye=Cream;f=.92;}
                     if(shoe==2&&ankle<4)dye=Black;
                     if(shoe==3&&ankle<8&&ankle%4==0)dye=Cream;
                     if(shoe==5&&ankle>=4&&ankle<8)dye=look[5]==1?Black:Cream;
@@ -206,13 +213,27 @@ internal sealed class Wardrobe
                 else
                 {
                     bool heel=shoe<=8;
-                    if(ankle<(heel?7:6)&&Math.Abs(local)<9){dye=sock>0?socks:Skin;f=.96;}
-                    if(heel && ankle>=10 && ankle<15 && local> -8 && local<0 && !sitting && !side)
-                    { pix[k]=pix[k+1]=pix[k+2]=pix[k+3]=0;continue; }
-                    if(shoe==7&&ankle<3||shoe==10&&ankle==4)dye=Black;
-                    if(shoe==8&&ankle>=11)dye=Gold;
-                    if(shoe==9&&ankle==8||shoe==11&&ankle<=7&&Math.Abs(local)<2)dye=Cream;
-                    if(shoe==10 && Math.Abs(local)<6 && ankle is 5 or 6 or 7){dye=Gold;f=1;}
+                    int instep=heel?8:6;
+                    f=Math.Clamp(.48+light/360.0,.32,1.17);
+                    if(ankle<instep && (!upright || Math.Abs(local)<9-ankle/3))
+                    {
+                        dye=sock>0?socks:Skin;f=Math.Clamp(.58+light/210.0,.62,1.02);
+                    }
+                    if(heel)
+                    {
+                        if(ankle>=11){dye=shoe==8?Gold:Black;f=.86;}
+                        if(shoe==7 && ankle is 2 or 3){dye=shoes;f=.92;}
+                        if(ankle==7&&local> -3&&local<4){dye=shoe==8?Gold:Cream;f=.88;}
+                        if(upright && ankle>9 && local< -6){dye=Black;f=.38;}
+                    }
+                    else
+                    {
+                        if(ankle>12){dye=Black;f=.75;}
+                        if(shoe==9&&ankle==8 || shoe==11&&ankle<=7&&Math.Abs(local)<2)dye=Cream;
+                        if(shoe==10 && ((ankle>=5 && ankle<=8 && Math.Abs(local)<2)||
+                            (Math.Abs(local) is >=2 and <=5 && ankle is >=4 and <=8)))
+                        {dye=Gold;f=1;}
+                    }
                 }
             }
             else
@@ -221,7 +242,7 @@ internal sealed class Wardrobe
                 if(overlay || (skirt&&(sitting||y<=hem)))
                 {
                     dye=lower;
-                    f=overlay ? .97-.18*cross/width : Math.Clamp(light/81.0,.32,1.15);
+                    f=overlay ? 1.04-.33*cross/width-.08*Math.Sin((x-drift)*.3) : Math.Clamp(light/81.0,.32,1.15);
                     if((dress&&top==14||!dress&&bottom==3) && Math.Abs((int)((x-drift)*22/width))%7<=1)f*=.62;
                     if((dress&&top==15||!dress&&bottom==4) && (Math.Abs(x)%9<2||y%9<2))dye=look[dress?1:3]==0?Cream:Black;
                     if((!dress&&bottom==10||dress&&top==16) && (y%9==6||y%9==7))dye=Cream;
@@ -234,7 +255,7 @@ internal sealed class Wardrobe
                         else if(y==0||y==1)f*=.67;
                     }
                 }
-                else if(sock>0 && ankle>=-sockH)
+                else if(sock>0 && !folded && ankle>=-sockH)
                 {
                     dye=socks;f=Math.Clamp(light/82.0,.4,1.13);
                     if(sock==3&&(-ankle%7)<3)dye=look[11]==1?Black:Cream;
@@ -242,7 +263,7 @@ internal sealed class Wardrobe
                     if(sock==5&&ankle< -11&&Math.Abs(x)%6<4)dye=Cream;
                     if(ankle==-sockH)f*=.5;
                 }
-                else if(feet && shoe is 2 or 3 && ankle>= (shoe==2?-12:-6))
+                else if(feet && !folded && shoe is 2 or 3 && ankle>= (shoe==2?-12:-6))
                 {dye=shoes;f=.72;if(ankle==-10||ankle==-5)dye=Gold;}
                 else
                 {

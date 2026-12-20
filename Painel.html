@@ -12,6 +12,29 @@ nav{position:sticky;top:0;z-index:4;padding:4px;border-radius:16px;background:#f
 #stage{position:relative;overflow:hidden;display:grid;place-items:center;border-radius:22px;background-color:#f2e8f9;background-image:radial-gradient(#c9b7d480 1px,transparent 1px);background-size:14px 14px;margin-bottom:14px;border:1px solid #e3d3e7;min-height:170px}#stage img{height:clamp(166px,26vh,228px);max-width:100%;object-fit:contain;image-rendering:pixelated;z-index:1}#stage:before{content:"";position:absolute;bottom:5px;height:12px;width:25%;background:#68487323;border-radius:50%}#stage .spark{position:absolute;left:19%;top:19%;font-size:26px;color:#ac7fc6}#stage .spark.r{left:74%;top:56%;font-size:18px}#stage .preview{position:absolute;bottom:9px;left:10px;background:#fffaf4ee;border-radius:10px;padding:5px 8px;font-size:11px;z-index:2}#stage.compact{min-height:104px;display:flex;justify-content:space-between;padding:3px 16px 0 20px;background-color:#fce0de;background-image:none}#stage.compact:before,#stage.compact .spark,#stage.compact .preview{display:none}#stage.compact img{height:121px;width:124px;margin-left:-12px}#stage strong{font-size:20px;line-height:1.14;letter-spacing:-.6px;display:block}#stage p{font-size:13px;padding-top:6px}#stage:not(.compact) .hello{display:none}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:72px;font-size:13px;line-height:1.2;padding:9px 5px}.icon{font-size:24px;line-height:1.1}.grid button.sel,.chips .sel{border-color:#ac406a;background:#ffe5ec;box-shadow:inset 0 0 0 1px #ac406a}.chips{display:flex;gap:7px;flex-wrap:wrap}.chips button{padding:9px 12px;font-size:13px;min-height:41px}.counter{font-size:12px;color:var(--muted);text-align:right;margin-top:5px}.notice{border-radius:16px;background:#e1f2e8;border:1px solid #c5e0cf;width:100%;text-align:left;display:flex;gap:13px;align-items:center;padding:14px 15px;margin-top:12px;font-size:14px;color:#23573e}.notice small{display:block;color:#4a715e;font-weight:400;margin-top:3px}.notice .arrow{margin-left:auto}
 #category{display:flex;flex-wrap:wrap;gap:6px}#category button{flex:auto;min-height:37px;font-size:12.5px;padding:7px 10px;border-radius:12px}#category .active{background:var(--ink);border-color:var(--ink);color:white}#palette{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;padding:3px}#palette button{width:100%;min-height:0;aspect-ratio:1/1;border-radius:50%;padding:0;border:1px solid #40203527;box-shadow:0 0 0 2px var(--paper)}#palette button.sel{outline:2px solid var(--ink);outline-offset:2px}.bar{position:sticky;bottom:0;background:linear-gradient(transparent,var(--paper) 16px);padding-bottom:10px;z-index:3}#toast{position:fixed;bottom:calc(15px + env(safe-area-inset-bottom));max-width:90%;left:50%;transform:translateX(-50%);background:#332537;color:white;padding:12px 19px;text-align:center;border-radius:15px;z-index:8;font-size:14px;width:max-content;box-shadow:0 4px 22px #34143435;pointer-events:none}#error{font-weight:600;color:#a53354;font-size:14px;text-align:center;display:block;margin-top:10px}.mini{display:flex;align-items:center;gap:6px}#saved{margin-top:9px}#msg label{margin-top:0}.line{display:flex;align-items:center;gap:8px}#closet h3{margin:13px 0 9px}#dressTools{margin-top:2px}#dressTools button{font-size:13px}.foot{margin:19px auto 0;text-align:center;color:var(--muted);font-size:12px}
+
+#closet #category{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:3px 0 6px}
+#closet #category button{font-size:13px;letter-spacing:-.3px;font-weight:700;min-height:39px;border-radius:13px;padding:6px}
+#closet #category .active{background:var(--ink);color:white;border-color:var(--ink)}
+#lines,#poses{display:flex;gap:5px;width:100%;flex-wrap:wrap}
+#lines{padding:5px 0 2px}
+#lines button,#poses button{font-weight:600;font-size:12px;min-height:35px;padding:7px;border-radius:12px;flex:auto;border:none;background:transparent;color:var(--muted)}
+#lines .active,#poses .active{background:#f6d9e4;color:#83264a}
+#poses{margin:-8px auto 7px;display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
+#poses button{font-size:12px;min-height:32px;padding:5px}
+#items button{flex:auto;padding:9px 12px;font-size:13px}
+#items .active{color:#8f234e;border-color:var(--accent);background:#ffebef;box-shadow:inset 0 0 0 1px var(--accent)}
+#cover{font-size:13px;color:var(--accent);padding-bottom:8px}
+#shade{font-size:13px;font-weight:600;color:var(--muted)}
+#palette button.active{outline:2px solid var(--ink);outline-offset:2px}
+#dressTools{margin:7px 0 0}#dressTools button{padding:8px 5px}
+#home:has(#closet:not([hidden])) nav{position:relative;margin-bottom:12px}
+#stage:not(.compact){margin-bottom:12px;min-height:154px;position:sticky;top:0;z-index:2;box-shadow:0 7px 0 var(--paper)}
+#stage:not(.compact) img{height:clamp(154px,23svh,218px)}
+#closet .bar{bottom:0;background:var(--paper);padding:5px 0 calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 10px var(--paper)}
+#apply{margin:0}#pieceLabel{font-size:16px}
+@media(min-width:390px){#poses{display:flex}}
+@media(max-height:570px){#stage:not(.compact){position:relative}}
 </style></head>
 <body><main><header><h1><span class="heart"></span>Eduarda</h1><button class="status" id="conn">Conectar</button></header>
 <section id="pair"><div class="pairIcon"><span class="heart"></span></div><h2>Vamos conectar?</h2><p>Use o mesmo Wi-Fi do computador. Clique com o botão direito na mascote e escolha <b>Conectar celular</b>.</p><button id="scan" class="primary" hidden>Ler QR Code</button><label for="link">Ou cole o link que aparece no PC</label><input id="link" type="password" placeholder="http://192.168…" autocomplete="off" spellcheck="false"><button id="connect" class="primary">Conectar ao PC</button><span id="error" role="alert"></span><button id="back" class="text" hidden>Voltar</button></section>
@@ -22,26 +45,51 @@ nav{position:sticky;top:0;z-index:4;padding:4px;border-radius:16px;background:#f
 <div id="emotes" class="grid"></div><button id="send" class="primary">Enviar recado ♡</button>
 <button class="notice" id="replyMe"><span class="icon">📱</span><span>Me responde no WhatsApp!<small>Ela vai mostrar o celular com cara de brava.</small></span><span class="arrow">→</span></button></section>
 <section id="actions" hidden><h2>Ações</h2><p>Toque para animar a mascote no PC.</p><div id="actionList"></div></section>
-<section id="closet" hidden><div id="category"></div><h3 id="pieceLabel">Modelo</h3><div class="chips" id="items"></div><div id="dyes"><h3>Cor</h3><div id="palette"></div></div>
+<section id="closet" hidden><div id="poses" aria-label="Poses do provador"></div><div id="category" aria-label="Seções"></div><div id="lines"></div><h3 id="pieceLabel">Modelo</h3><p id="cover" hidden>Escolha uma peça para trocar o vestido por blusa e parte de baixo.</p><div class="chips" id="items"></div><div id="dyes"><h3 class="row">Cor da peça <span id="shade"></span></h3><div id="palette"></div></div>
 <div class="row" id="dressTools"><button class="text" id="random">Sortear look</button><button class="text" id="reset">Original</button><button id="save" class="text">Salvar look</button></div>
 <div class="bar"><button id="apply" class="primary">Vestir no PC</button></div>
 <div id="saved"></div></section><p class="foot" id="note"></p></div>
 <div id="toast" role="status" hidden></div></main><script>
 'use strict';
 const $=id=>document.getElementById(id), native=window.EduardaAndroid, calls=new Map();
-let serial=0, link='', key='', active='msg', selected='smile', committed=Array(10).fill(0), look=committed.slice(), chosen=0, avatar='', timer, previewToken=0, more=false, pendingTimer;
+let serial=0, link='', key='', active='msg', selected='smile', committed=Array(12).fill(0), look=committed.slice(),  avatar='', timer, previewToken=0, more=false, pendingTimer;
 const actions=[
 ['Carinho e expressões',[['smile','😊','Sorrir'],['laugh','😂','Risada'],['angry','😠','Brava'],['kiss','💋','Beijinho'],['stroke','🫳','Carinho'],['wave','👋','Acenar'],['cry','🥺','Chorinho'],['whatsapp','📱','Me responde'],['candy','🍬','Docinho']]],
 ['Chanel',[['dog','🐶','No colo'],['pet','🐾','Carinho'],['fetch','🎾','Bolinha'],['rescue','🧟','Resgate']]],
 ['Dia a dia',[['noodles','🍜','Cup Noodles'],['scroll','🎵','TikTok'],['selfie','🤳','Selfies'],['makeup','💄','Maquiagem'],['boss','😎','Like a boss'],['stretch','🌤️','Espreguiçar'],['sleep','💤','Soneca'],['cola','🥤','Coca Zero'],['offer','🤍','Monster']]],
 ['Brincadeiras',[['dance','🎶','Dançar'],['doll','🎀','Boneca'],['rope','🪢','Corda'],['flex','💪','Muque'],['watch','👀','Apontar']]]];
-const wardrobe=[
-['Blusa',0,1,['Básica','Listrada','Jaqueta','Gola alta','Xadrez','Coração']],
-['Calça e saia',2,3,['Cargo','Esportiva','Saia lisa','Plissada','Saia xadrez','Short e meia']],
-['Sapatos',4,5,['Tênis','Sola clara','Botas','Cano alto','Meias claras']],
-['Cabeça',6,7,['Sem chapéu','Boné','Gorro','Chapéu','Orelhinhas','Laço','Fone','Coroa']],
-['Óculos',8,null,['Sem óculos','Redondos','Dourados','Rosa','Escuros','Lilás']],
-['Detalhes',9,7,['Sem detalhe','Presilha','Colar','Coração','Brinco','Flor']]];
+// Each model has a stable ID. Dresses cover the lower piece without erasing its colour.
+const limits=[19,16,13,16,12,16,8,16,6,6,6,16];
+function normalize(a){
+ if(!Array.isArray(a)||![10,12].includes(a.length)||!a.every((x,i)=>Number.isInteger(x)&&x>=0&&x<limits[i]))return null;
+ const b=Array(12).fill(0);b.splice(0,a.length,...a);if(b[9]===2)b[9]=0;return b
+}
+const groups=[
+ ['Blusas',['Camisas','Tomara que caia','Bad girl 2000']],
+ ['Vestidos',['Vestidos']],
+ ['Calças e saias',['Calças','Saias']],
+ ['Meias',['Meias']],
+ ['Calçados',['Tênis','Saltos','Sapatilhas']],
+ ['Acessórios',['Chapéus','Óculos','Detalhes']]
+];
+const wardrobe={
+ 'Camisas':[0,1,[[0,'Básica'],[6,'Gola polo'],[1,'Listrada'],[4,'Xadrez'],[5,'Coração'],[2,'Jaqueta'],[3,'Gola alta']]],
+ 'Tomara que caia':[0,1,[[7,'Faixa lisa'],[8,'Com laço'],[9,'Xadrez punk']]],
+ 'Bad girl 2000':[0,1,[[10,'Estrela pop'],[11,'Borboleta'],[12,'Zebra'],[18,'Baby tee']]],
+ 'Vestidos':[0,1,[[13,'Evasê'],[14,'Plissado'],[15,'Xadrez'],[16,'Sem alça com renda'],[17,'Retrô com cinto']]],
+ 'Calças':[2,3,[[0,'Cargo'],[1,'Esportiva'],[6,'Jeans'],[7,'Rasgada'],[8,'Utilitária'],[9,'Faixa lateral'],[5,'Short']]],
+ 'Saias':[2,3,[[2,'Lisa'],[3,'Plissada'],[4,'Xadrez'],[10,'Babados'],[11,'Jeans com botões'],[12,'Reta']]],
+ 'Meias':[10,11,[[0,'Sem meia'],[1,'Soquete'],[2,'Cano alto'],[3,'Listrada'],[4,'Arrastão'],[5,'Rendada']]],
+ 'Tênis':[4,5,[[0,'Clássico'],[1,'Retrô'],[3,'Cano alto'],[4,'Biqueira clara'],[5,'Skate'],[2,'Coturno']]],
+ 'Saltos':[4,5,[[6,'Scarpin'],[7,'Com tira'],[8,'Dourado']]],
+ 'Sapatilhas':[4,5,[[9,'Bailarina'],[10,'Laço dourado'],[11,'Boneca']]],
+ 'Chapéus':[6,7,[[0,'Sem chapéu'],[1,'Boné'],[2,'Gorro'],[3,'Chapéu'],[4,'Orelhinhas'],[5,'Laço'],[6,'Fone'],[7,'Coroa']]],
+ 'Óculos':[8,null,[[0,'Sem óculos'],[1,'Redondos'],[2,'Dourados'],[3,'Rosa'],[4,'Escuros'],[5,'Lilás']]],
+ 'Detalhes':[9,7,[[0,'Sem detalhe'],[1,'Presilha'],[3,'Coração'],[4,'Brinco'],[5,'Flor']]]
+};
+const poses=[['','De pé'],['walk','Andando'],['sit','Sentada'],['dance','Dançando'],['chanel','Chanel'],['wave','Acenando']];
+let group=0,kind='Camisas',pose='';
+const isDress=()=>look[0]>=13&&look[0]<=17;
 const colors=['292733','fff0dc','fa94ba','c63364','894ca1','b498fc','3a6fae','80cff4','26785f','9cdb91','ffbf49','f47740','81523e','aab3c4','df323b','162652'];
 const shades=['Preto','Creme','Rosa','Framboesa','Roxo','Lavanda','Azul','Céu','Verde','Menta','Amarelo','Laranja','Caramelo','Cinza','Vermelho','Marinho'];
 function save(k,v){try{localStorage.setItem(k,v)}catch(e){}}
@@ -67,9 +115,9 @@ async function connect(url){
  if(!native){key=link.split('#key=')[1]||''; if(link && link.indexOf(location.origin+'/#key=')!==0){$('error').textContent='Abra o link do PC no navegador.';return}}
  $('error').textContent='Conectando…';$('connect').disabled=true;
  try{
- const r=await request('current');committed=r.look;look=committed.slice();avatar=r.avatar;setAvatar(avatar);
+ const r=await request('current');committed=normalize(r.look);if(!committed)throw err(400);if(r.look.length===10&&r.wardrobeVersion!==31)throw new Error("Atualize a Eduarda para a versão 3.1 no PC e leia o novo QR Code.");look=committed.slice();avatar=r.avatar;setAvatar(avatar);
  if(native)save('eduarda-link',link);
- $('note').textContent=r.full?'':'Importe as duas cartelas anteriores no PC para ativar todas as poses.';
+ $('note').textContent=r.full?'':'No PC, selecione Cartelas → Usar cartelas 3.1.';
  home();tab('msg');
  }catch(e){link=previous;$('error').textContent=e.message;$('conn').textContent='Conectar';$('conn').classList.remove('online')}
  finally{$('connect').disabled=false}
@@ -86,7 +134,7 @@ function tab(page){
  active=page;for(const p of ['msg','actions','closet'])$(p).hidden=p!==page;
  document.querySelectorAll('[data-page]').forEach(el=>el.classList.toggle('active',el.dataset.page===page));
  $('stage').hidden=page==='actions';$('stage').classList.toggle('compact',page!=='closet');
- if(page==='closet'){showItems();preview()}else{previewToken++;setAvatar(avatar)}
+ if(page==='closet'){selectGroup(isDress()?1:group);preview()}else{previewToken++;setAvatar(avatar)}
  window.scrollTo(0,0);
 }
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>tab(b.dataset.page));
@@ -108,35 +156,83 @@ for(const [title,list] of actions){
 }
 function preview(){
  clearTimeout(pendingTimer);const token=++previewToken;
- if(look.join()==committed.join()){setAvatar(avatar);$('badge').textContent='No PC';return}
+ if(!pose&&look.join()===committed.join()){setAvatar(avatar);$('badge').textContent='No PC';return}
  $('badge').textContent='Provando…';
- pendingTimer=setTimeout(async()=>{if(token!==previewToken)return;try{const out=await request('preview',{look});if(token===previewToken){setAvatar(out.avatar);$('badge').textContent='Prévia'}}catch(e){$('badge').textContent='Sem prévia';toast(e.message)}},160)
+ pendingTimer=setTimeout(async()=>{
+   if(token!==previewToken)return;
+   try{
+    const out=await request('preview',{look,pose});
+    if(token===previewToken){setAvatar(out.avatar);$('badge').textContent=look.join()===committed.join()?'No PC':'Prévia'}
+   }catch(e){if(token===previewToken){$('badge').textContent='Sem prévia';toast(e.message)}}
+ },135);
 }
-function change(index,value){look[index]=value;showItems();preview()}
+function selectPose(value){
+ pose=value;$('poses').replaceChildren();
+ poses.forEach(([id,name])=>pick($('poses'),name,()=>{selectPose(id);preview()},pose===id));
+}
+function pick(host,name,handler,on){
+ const b=button(host,name,handler,on?'active':'');b.setAttribute('aria-pressed',String(on));return b
+}
+function selectGroup(index){
+ group=index;const kinds=groups[index][1];
+ kind=kinds.find(k=>{const [part,,opts]=wardrobe[k];return opts.some(([id])=>look[part]===id)})||kinds[0];
+ showItems();
+}
+function choose(id){
+ const [part]=wardrobe[kind];
+ if(part===2&&isDress())look[0]=0;
+ look[part]=id;
+ showItems();preview()
+}
 function showItems(){
- const [title,part,dye,items]=wardrobe[chosen];$('pieceLabel').textContent=title;
- $('category').replaceChildren();$('items').replaceChildren();$('palette').replaceChildren();
- wardrobe.forEach((row,i)=>button($('category'),row[0],()=>{chosen=i;showItems()},i===chosen?'active':''));
- items.forEach((name,i)=>button($('items'),name,()=>change(part,i),look[part]===i?'sel':''));
- $('dyes').hidden=dye===null;
- if(dye!==null)colors.forEach((hex,i)=>{const b=button($('palette'),'',()=>change(dye,i),look[dye]===i?'sel':'');b.style.background='#'+hex;b.setAttribute('aria-label',shades[i]);b.title=shades[i]});
+ const [part,dye,items]=wardrobe[kind],covered=isDress()&&part===2;
+ for(const k of ['category','lines','items','palette'])$(k).replaceChildren();
+ groups.forEach(([name],i)=>pick($('category'),name,()=>selectGroup(i),i===group));
+ $('lines').hidden=groups[group][1].length<2;
+ groups[group][1].forEach(k=>pick($('lines'),k,()=>{kind=k;showItems()},k===kind));
+ $('pieceLabel').textContent=kind;
+ $('cover').hidden=!covered;
+ const has=items.some(([id])=>look[part]===id)&&!covered;
+ items.forEach(([id,name])=>pick($('items'),name,()=>choose(id),!covered&&look[part]===id));
+ $('dyes').hidden=dye===null || !has || (look[part]===0&&[6,9,10].includes(part))||part===9&&[3,4,5].includes(look[part]);
+ if(!$('dyes').hidden){
+   $('shade').textContent=shades[look[dye]];
+   colors.forEach((hex,i)=>{
+    const b=pick($('palette'),'',()=>{look[dye]=i;showItems();preview()},look[dye]===i);
+    b.style.background='#'+hex;b.setAttribute('aria-label',shades[i]);b.title=shades[i];
+   });
+ }
 }
 $('apply').onclick=async()=>{
  $('apply').disabled=true;clearTimeout(pendingTimer);previewToken++;
- try{const result=await request('dress',{look});committed=result.look;avatar=result.avatar;preview();toast('Visual aplicado no PC!')}
- catch(e){toast(e.message)}finally{$('apply').disabled=false}
+ try{
+   const result=await request('dress',{look});
+   committed=normalize(result.look);avatar=result.avatar;
+   if(active==='closet')preview();else setAvatar(avatar);
+   toast('Visual aplicado no PC!')
+ }catch(e){toast(e.message)}finally{$('apply').disabled=false}
 };
-let favorites=[];try{favorites=JSON.parse(read('looks')||'[]').filter(a=>Array.isArray(a)&&a.length===10).slice(0,6)}catch(e){}
+let favorites=[];try{favorites=JSON.parse(read('looks')||'[]').map(normalize).filter(Boolean).slice(0,6)}catch(e){}
 function saves(){
  $('saved').replaceChildren();if(!favorites.length)return;
- const h=document.createElement('h3');h.textContent='Meus looks';$('saved').append(h);
+ const h=document.createElement('h3');h.textContent='Meus looks · '+favorites.length+' de 6';$('saved').append(h);
  const list=document.createElement('div');list.className='chips';$('saved').append(list);
- favorites.forEach((v,i)=>{const b=button(list,'Look '+(i+1),()=>{look=v.slice();showItems();preview()});b.style.borderBottom='5px solid #'+colors[v[1]]})
+ favorites.forEach((v,i)=>{
+   const b=button(list,'Look '+(i+1),()=>{look=v.slice();selectGroup(isDress()?1:0);preview()});
+   b.style.borderBottom='5px solid #'+colors[v[1]]
+ })
 }
-$('save').onclick=()=>{favorites=[look.slice(),...favorites.filter(v=>v.join()!==look.join())].slice(0,6);save('looks',JSON.stringify(favorites));saves();toast('Salvo neste celular ♡')};
-$('reset').onclick=()=>{look=Array(10).fill(0);showItems();preview()};
-$('random').onclick=()=>{look=[6,16,6,16,5,16,8,16,6,6].map(n=>Math.floor(Math.random()*n));showItems();preview()};
-saves();showPair();
+$('save').onclick=()=>{
+ favorites=[look.slice(),...favorites.filter(v=>v.join()!==look.join())].slice(0,6);
+ save('looks',JSON.stringify(favorites));saves();toast('Salvo neste celular ♡')
+};
+$('reset').onclick=()=>{look=Array(12).fill(0);selectGroup(0);preview()};
+$('random').onclick=()=>{
+ look=limits.map(n=>Math.floor(Math.random()*n));if(look[9]===2)look[9]=0;
+ if(Math.random()<.6)look[6]=0;if(Math.random()<.65)look[8]=0;
+ selectGroup(isDress()?1:0);preview()
+};
+selectPose('');saves();showPair();
 const init=native?read('eduarda-link'):location.href;
 if(init && init.includes('#key='))connect(init);
 </script></body></html>

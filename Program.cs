@@ -273,8 +273,8 @@ internal sealed class MascotWindow : Window
     {
         try
         {
-            Directory.CreateDirectory(Album.Art);
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Album.Art){UseShellExecute=true});
+            Directory.CreateDirectory(Extras.Folder);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Extras.Folder){UseShellExecute=true});
         }
         catch(Exception ex){ Error(ex); }
     }
@@ -982,7 +982,7 @@ internal sealed class MascotWindow : Window
                 else RenderFrame();
             }
             var avatar=Convert.ToBase64String(Wardrobe.Preview(pose<96?frames[pose]:Extras.Frames[pose-96],outfit,pose));
-            return System.Text.Json.JsonSerializer.Serialize(new {look=outfit,avatar,full=mainArt!=null&&funArt!=null});
+            return System.Text.Json.JsonSerializer.Serialize(new {look=outfit,avatar,wardrobeVersion=31,full=mainArt!=null&&funArt!=null});
         }).Task;
 
     private void ConnectPhone()

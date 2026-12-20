@@ -1,18 +1,24 @@
-# Eduarda 3.0 • Windows + Android
+# Eduarda 3.1 • Windows e Android
 
-### Atualização da 2.0
+### Como atualizar
 
-1. Feche a Eduarda pelo botão direito ou pela bandeja do Windows. Mantenha a pasta antiga até conferir a nova versão.
-2. Baixe [Windows x64](https://nightly.link/lucasdecmedina-ui/eduardamascote/workflows/windows/main/EduardaMascote-Windows.zip), extraia o ZIP em uma pasta separada e abra `EduardaMascote.exe`. O aplicativo é portátil, inclui .NET 8 e não tem assinatura digital.
-3. A pasta `Cartelas` do ZIP vem com **Reacoes.png** e **Cotidiano.png**. As duas também estão dentro do executável. As cartelas da 2.0 continuam em `Documentos\eduarda\Cartelas`. A versão nova tenta copiar os PNGs salvos para a pasta ao lado do executável sem substituir nenhum arquivo. Se faltar a base, use **Cartelas → Importar cartelas PNG** e escolha a cartela consolidada Eduarda-96 ou os dois PNGs da versão anterior. O aplicativo reconhece os dois PNGs novos e impede que eles substituam os da versão 2.0.
-4. Baixe o [controle para Android](https://nightly.link/lucasdecmedina-ui/eduardamascote/workflows/windows/main/Eduarda-Android.zip), extraia o ZIP e instale o APK no celular. É uma compilação para teste pessoal, fora da Play Store. A chave de teste do ambiente de compilação pode mudar em outra versão. Se o Android avisar sobre assinatura incompatível, a reinstalação pode apagar os favoritos locais.
-5. Na mesma rede privada, clique na mascote com o botão direito e escolha **Conectar celular**. Abra o app e toque em **Ler QR Code**. Também dá para colar o link completo ou usar o painel no navegador. Refaça o pareamento após fechar o PC ou desconectar a sessão.
+1. Feche a mascote anterior. Baixe [EduardaMascote-Windows.zip](https://nightly.link/lucasdecmedina-ui/eduardamascote/workflows/windows/main/EduardaMascote-Windows.zip), extraia-o numa pasta nova e abra `EduardaMascote.exe`. A versão portátil para Windows x64 inclui .NET 8 e as quatro cartelas. O executável não tem assinatura digital.
+2. A versão 3.1 usa os 192 quadros novos com cabelo liso e marcações próprias para vestir cada pose. Os PNGs ficam em `Cartelas` no ZIP. Ao abrir, o aplicativo também tenta copiá-los para `Documentos\eduarda\Cartelas\3.1`. Ele preserva os arquivos das versões anteriores. Importar cartelas antigas afeta apenas a sessão atual e pode desalinhar acessórios. Use **Cartelas → Usar cartelas 3.1** para voltar.
+3. No mesmo Wi-Fi privado, clique com o botão direito na mascote e escolha **Conectar celular**. Escaneie o QR Code com a câmera do celular para abrir o painel atualizado pelo navegador. Fechar a mascote ou desconectar a sessão invalida o link.
+4. Se preferir o app, baixe [Eduarda-Android.zip](https://nightly.link/lucasdecmedina-ui/eduardamascote/workflows/windows/main/Eduarda-Android.zip), extraia e instale `Eduarda.apk`. Leia o QR Code dentro do app ou cole o link. O aplicativo 3.0 tem seu próprio menu antigo. O APK é para uso pessoal e usa chave de teste que pode mudar entre compilações. Se o Android recusar a atualização por assinatura, use o navegador para manter o app anterior e seus favoritos. Desinstalar o APK apaga os dados locais.
+
+### Armário
+
+- **Blusas** reúne camisas, tomara que caia e modelos Bad girl 2000 com estrela, borboleta, zebra e baby tee.
+- **Vestidos** inclui cinco modelos. Ao selecionar calça ou saia, a mascote volta à blusa básica. O vestido usa uma única cor e guarda a escolha anterior da parte de baixo.
+- **Calças e saias**, **Meias** e **Calçados** permitem combinar cada peça e cor. **Acessórios** inclui chapéus, óculos, presilha, brinco e flor.
+- Toque em **De pé**, **Andando**, **Sentada**, **Dançando**, **Chanel** ou **Acenando** para testar o look em seis poses. **Vestir no PC** aplica e salva a roupa no computador. **Salvar look** mantém os seis favoritos mais recentes no dispositivo e navegador usados.
+- O desenho preserva partes do corpo e objetos em primeiro plano. Algumas peças ficam parcialmente escondidas em poses sentadas e os óculos do gesto Like a boss têm prioridade.
 
 ### Painel
 
 - **Recados** envia uma mensagem opcional e uma reação. **Me responde** mostra a animação do WhatsApp. O programa não acessa conversas.
 - **Ações** dispara as cenas sem texto. O resgate da Chanel e o chorinho também aparecem de vez em quando com os movimentos automáticos ligados.
-- **Armário** exibe uma prévia do sprite do PC com roupa, cor, sapatos e acessórios. **Vestir no PC** aplica as escolhas e as salva em `Documentos\eduarda\visual.json`. Os seis favoritos ficam no celular. Há poses em que mãos, cabelo ou objetos escondem parte da roupa. A pose de óculos escuros tem seus próprios óculos.
 - **Preferências** permite mudar o tamanho, pausar movimentos automáticos, desativar o encontro com o zumbi, desligar a dança do Spotify ou restaurar o visual original. A dança usa o estado de reprodução informado pelo Spotify para Windows. Navegadores e reprodução em outro aparelho podem não aparecer como Spotify.
 
 ### Interações
@@ -28,4 +34,4 @@ As fotos originais não fazem parte deste projeto. O painel usa HTTP na rede loc
 
 ### Desenvolvimento
 
-O fluxo da aba Actions produz os dois pacotes. Windows requer .NET 8 SDK. No Android, use JDK 17, SDK 35 e Gradle 8.9. Os testes do Windows incluem leitura das novas folhas, cenas, cliques, queda, renderização do provador, QR Code e validação de mensagens locais. A compilação Android confere a assinatura do APK e compara o HTML interno com o painel do PC.
+O fluxo da aba Actions produz os dois pacotes. Windows requer .NET 8 SDK. No Android, use JDK 17, SDK 35 e Gradle 8.9. Os testes do Windows incluem leitura das quatro folhas, comparação de pixels do provador e da mascote, cenas, cliques, queda, renderização do provador, QR Code e validação de mensagens locais. A compilação Android confere a assinatura do APK e compara o HTML interno com o painel do PC.
