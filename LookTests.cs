@@ -1,0 +1,84 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+
+namespace EduardaMascote;
+
+internal static class LookTests
+{
+    private static readonly int[][] Fits={
+        new[]{10,3,3,15,10,0,5,3,1,0,3,1}, // Y2K, pleats
+        new[]{15,2,0,0,7,0,0,1,0,0,2,0},  // check dress
+        new[]{7,4,7,6,5,1,1,5,0,0,0,0},   // tube and jeans
+        new[]{6,6,8,8,3,0,0,0,0,0,0,0},
+        new[]{16,14,0,0,6,0,0,2,0,0,4,0}
+    };
+    internal static void Check()
+    {
+        if(Wardrobe.Normalize(new int[10]).Length!=12 || Wardrobe.Valid(new int[11]))throw new Exception("legacy looks");
+        for(int k=0;k<12;k++)
+        {
+            var look=new int[12];look[k]=Wardrobe.Limits[k];
+            if(Wardrobe.Valid(look))throw new Exception("range check");
+        }
+        var wardrobe=new Wardrobe();
+        foreach(int[] suit in Fits)
+        {
+            wardrobe.Set(suit,false);
+            for(int i=0;i<192;i++)
+            {
+                if(i is >=120 and <132)continue;
+                var src=i<96?Extras.Base[i]:Extras.Frames[i-96];
+                var rendered=(BitmapSource)wardrobe.Frame(src,i);
+                if(rendered.PixelWidth!=240||rendered.PixelHeight!=222)throw new Exception("dimensions "+i);
+                var original=new byte[240*190*4];var result=new byte[original.Length];
+                ((BitmapSource)src).CopyPixels(original,960,0);
+                rendered.CopyPixels(new Int32Rect(0,32,240,190),result,960,0);
+                if(suit[6]==0 && suit[8]==0 && suit[9]==0)
+                {
+                    int end=(Poses.Map[i].EyeY+15)*960;
+                    if(!original.AsSpan(0,end).SequenceEqual(result.AsSpan(0,end)))throw new Exception("face affected "+i);
+                }
+                if(i==0&&!original.Where((v,j)=>j>960*104&&j%4!=3&&Math.Abs(v-result[j])>=24).Any())
+                    throw new Exception("outfit unchanged");
+            }
+        }
+        for(int k=0;k<12;k++)
+        for(int v=0;v<Wardrobe.Limits[k];v++)
+        {
+            var look=new int[12];look[k]=v;
+            if(Wardrobe.Preview(Extras.Base[0],look).Length<500)throw new Exception("empty preview");
+        }
+        Sheet();
+    }
+
+    private static void Sheet()
+    {
+        int[] poses={0,7,13,37,47,74,97,114,145,176,180,188};
+        int w=poses.Length*142,h=Fits.Length*174;
+        var sheet=new DrawingVisual();
+        var wardrobe=new Wardrobe();
+        using(var d=sheet.RenderOpen())
+        {
+            d.DrawRectangle(Px.Ink("efdbe5"),null,new Rect(0,0,w,h));
+            for(int y=0;y<Fits.Length;y++)
+            {
+                wardrobe.Set(Fits[y],false);
+                for(int x=0;x<poses.Length;x++)
+                {
+                    int i=poses[x];
+                    var src=i<96?Extras.Base[i]:Extras.Frames[i-96];
+                    d.DrawImage(wardrobe.Frame(src,i),new Rect(x*142-19,y*174,180,166.5));
+                }
+            }
+        }
+        var bmp=new RenderTargetBitmap(w,h,96,96,PixelFormats.Pbgra32);
+        bmp.Render(sheet);
+        var encoder=new JpegBitmapEncoder{QualityLevel=88};
+        encoder.Frames.Add(BitmapFrame.Create(bmp));
+        using var stream=File.Create("looks.jpg");encoder.Save(stream);
+    }
+}

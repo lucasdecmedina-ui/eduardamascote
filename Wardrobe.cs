@@ -13,9 +13,17 @@ internal sealed class Wardrobe
 {
     // Each pair describes a model and its dye. All rendering is local and cached by pose.
     private static readonly string[] Swatch={"292733","fff0dc","fa94ba","c63364","894ca1","b498fc","3a6fae","80cff4","26785f","9cdb91","ffbf49","f47740","81523e","aab3c4","df323b","162652"};
-    private static readonly int[] Limits={6,16,6,16,5,16,8,16,6,6};
-    internal static bool Valid(int[]? a)=>a?.Length==10 && a.Select((x,i)=>x>=0 && x<Limits[i]).All(x=>x);
-    internal int[] Current { get; private set; }=new int[10];
+    internal static readonly int[] Limits={19,16,13,16,12,16,8,16,6,6,6,16};
+    internal static bool Valid(int[]? a)=>a?.Length is 10 or 12 && a.Select((x,i)=>x>=0 && x<Limits[i]).All(x=>x);
+    internal static int[] Normalize(int[] a)
+    {
+        if(!Valid(a))throw new ArgumentException("Visual inválido");
+        var result=new int[12];a.CopyTo(result,0);
+        if(result[9]==2)result[9]=0;
+        return result;
+    }
+    internal int[] Current { get; private set; }=new int[12];
+
     private readonly Dictionary<int,ImageSource> rendered=new();
     private static readonly string FileName=Path.Combine(Album.Home,"visual.json");
     internal void Load()
@@ -29,7 +37,7 @@ internal sealed class Wardrobe
     }
     internal void Set(int[] values,bool persist=true)
     {
-        if(!Valid(values))throw new ArgumentException("Visual inválido");
+        values=Normalize(values);
         if(persist)
         {
             Directory.CreateDirectory(Album.Home);
@@ -45,147 +53,244 @@ internal sealed class Wardrobe
         if(!rendered.TryGetValue(i,out var result)) rendered[i]=result=Draw(src,i,Current);
         return result;
     }
-    internal static byte[] Preview(ImageSource src,int[] look)
+    internal static byte[] Preview(ImageSource src,int[] look,int pose=0)
     {
-        var bmp=Draw(src,0,look);
+        var bmp=Draw(src,pose,Normalize(look));
         var enc=new PngBitmapEncoder();
         enc.Frames.Add(BitmapFrame.Create(bmp));
         using var bytes=new MemoryStream();enc.Save(bytes);
         return bytes.ToArray();
     }
 
-    // Eye centre, torso pin and waist in normalized frame coordinates.
-    private static (double X,double Y,double WaistX,double WaistY) Pins(int i)=>i switch
+
+    private static readonly Color[] Palette=Swatch.Select(hex=>Px.Ink(hex).Color).ToArray();
+    private static readonly Color Cream=Color.FromRgb(255,242,220), Black=Color.FromRgb(35,24,39),
+        Skin=Color.FromRgb(255,202,175), Gold=Color.FromRgb(255,201,97);
+    private static readonly string[] Heart={"01100110","11111111","11111111","01111110","00111100","00011000"};
+    private static readonly string[] Butterfly={"10000001","11000011","11100111","01111110","00111100","01100110","01000010"};
+    private static readonly string[] Star={"00011000","00011000","11111111","01111110","00111100","01100110","01000010"};
+    private static bool Motif(int x,int y,string[] motif)
     {
-        <6 => (127,72,122,134),
-        <12 => (139,79,121,135),
-        <18 => (148,91,122,135),
-        <24 => (128,79,121,138),
-        <30 => (128,78,121,137),
-        30 or 34 =>(128,93,120,152),
-        31 or 32 or 33 =>(126,70,120,125),
-        35 => (127,85,119,137),
-        >=36 and <42 => (127,94,118,151),
-        >=42 and <48 => (117,86,114,143),
-        >=48 and <54 => (125,70,119,131),
-        >=54 and <60 => (118,80,118,147),
-        60 or 61 or 62 =>(124,75,119,134),
-        >=63 and <66 =>(119,94,115,151),
-        >=66 and <72 => (123,82,117,138),
-        >=72 and <78 => (123,72,117,132),
-        >=78 and <84 => (119,71,120,135),
-        >=84 and <90 => (124,80,120,138),
-        >=90 and <96 => (121,78,119,135),
-        96 or 97 or 98 =>(125,70,122,125),
-        >=99 and <=102 => (128,82,121,138),
-        104 or 105 or 106 or 107 =>(139,93,120,143),
-        >=108 and <120 => (127,72,120,134),
-        >=132 and <144 => (122,78,116,138),
-        >=144 and <150 => (120,82,119,151),
-        >=150 and <156 => (123,80,120,137),
-        >=156 and <162 => (122,77,119,136),
-        >=162 and <168 => (123,74,120,136),
-        >=168 and <174 => (122,92,118,154),
-        >=174 and <186 => (121,80,119,138),
-        _=>(123,89,120,142)
+        int a=x+8,b=y+21;
+        return a>=0 && b>=0 && a<16 && b<2*motif.Length && motif[b/2][a/2]=='1';
+    }
+
+    // Coordinates relative to the hem, with separate cutouts for props crossing the torso.
+    private static bool InFront(int i,int x,int y)=>i switch
+    {
+        42=>x>22,43 or 44=>x>4 && y<19,45 or 46 or 47=>x>2 && y<12,
+        54=>x>1 && y<11,55=>x>15 && y<4,56=>x>6 && y<4,57=>x>0 && y<15,
+        58 or 59=>x>2 && y<10,64 or 65=>x>10,
+        78=>x>=-8 && x<18 && y<14,79 or 80=>x>6 && y< -16,
+        81 or 82=>x>5 && y<7,83=>Math.Abs(x)<17 && y<10,
+        90 or 91=>Math.Abs(x)<17 && y<0,
+        104 or 105 or 106=>x>24,110=>x>=-4 && y<9,
+        111 or 112 or 113=>x>16 && y<4,134 or 135 or 136 or 137=>x>7 && y< -6,
+        >=144 and <=148=>x>=-10 && x<=41 && y<31,
+        >=156 and <=161=>x> -1 && y<4,162 or 163=>x> -9 && y<9,
+        >=168 and <=173=>x>=-6 && x<33 && y<10,179=>x>=-5 && y<8,
+        _=>false
     };
+    private static bool Seated(int i)=>i is 30 or 34 or (>=36 and <=44) or (>=54 and <=59)
+        or (>=63 and <=65) or 93 or 107 or (>=144 and <=149) or (>=168 and <=173) or 186 or 187;
 
     private static BitmapSource Draw(ImageSource src,int i,int[] look)
     {
-        var (eyeX,eyeY,waistX,waistY)=Pins(i);
-        bool sitting=i is 30 or 34 or (>=36 and <=44) or (>=54 and <=59) or (>=63 and <=65) or 93 or 107 or (>=144 and <=149) or (>=168 and <=173) or 186 or 187 or 188;
-        bool side=i is >=6 and <18 or 119;
-        bool legsVisible=!sitting && i!=41;
-        var source=new DrawingVisual();
-        using(var dc=source.RenderOpen())dc.DrawImage(src,new Rect(0,0,240,190));
-        var snapshot=new RenderTargetBitmap(240,190,96,96,PixelFormats.Pbgra32);snapshot.Render(source);
-        var pix=new byte[240*190*4];snapshot.CopyPixels(pix,960,0);
-        var old=(byte[])pix.Clone();
-        var top=Px.Ink(Swatch[look[1]]).Color;
-        var bottom=Px.Ink(Swatch[look[3]]).Color;
-        var shoe=Px.Ink(Swatch[look[5]]).Color;
-        var detail=Px.Ink(Swatch[look[7]]).Color;
-        bool flared=look[2] is 2 or 3 or 4;
-        bool handsFull=i is 42 or 43 or 44 or 45 or 46 or 47 or 64 or 65 or 107 or (>=144 and <150) or (>=168 and <174) or (>=54 and <60);
-        for(int y=0;y<190;y++)for(int x=0;x<240;x++)
+        var p=Poses.Map[i];
+        bool sitting=Seated(i),side=i is (>=6 and <18) or 119;
+        int top=look[0],bottom=look[2],shoe=look[4],sock=look[10];
+        bool dress=top is >=13 and <=17;
+        bool skirt=dress || bottom is 2 or 3 or 4 or 10 or 11 or 12;
+        bool coat=top!=0||look[1]!=0,legs=skirt||bottom!=0||look[3]!=0,feet=shoe!=0||look[5]!=0;
+        var upper=Palette[look[1]];var lower=dress?upper:Palette[look[3]];
+        var shoes=Palette[look[5]];var socks=Palette[look[11]];
+        var original=new byte[240*190*4];
+        if(src is BitmapSource raw && raw.PixelWidth==240 && raw.PixelHeight==190 && raw.Format==PixelFormats.Pbgra32)
+            raw.CopyPixels(original,960,0);
+        else
         {
-            int j=(y*240+x)*4,alpha=old[j+3];
-            int b=old[j],g=old[j+1],r=old[j+2],shade=(r+g+b)/3;
-            bool neutral=Math.Max(r,Math.Max(g,b))-Math.Min(r,Math.Min(g,b))<22 && r-b<11 && shade<127;
-            double d=x-waistX;
-            if(y<waistY-39 || Math.Abs(d)>67 || (handsFull && d>21))continue;
-            bool footwear=y>=(look[4]==2?160:look[4]==3?165:171) && legsVisible;
-            bool upper=y<waistY;
-            bool skirt=flared && legsVisible && y>=waistY-1 && y<=waistY+(look[2]==4 ? 32:20)
-                && Math.Abs(d)<25+(y-waistY)*.52 && (neutral||alpha<64) && !handsFull;
-            if(!skirt && (alpha<152 || !neutral || shade<17))continue;
-            var c=upper?top:footwear?shoe:bottom;
-            double factor=Math.Clamp(.47+shade/108.0,.46,1.21);
-            if(skirt)
+            var v=new DrawingVisual();
+            using(var dc=v.RenderOpen())dc.DrawImage(src,new Rect(0,0,240,190));
+            var bmp=new RenderTargetBitmap(240,190,96,96,PixelFormats.Pbgra32);
+            bmp.Render(v);bmp.CopyPixels(original,960,0);
+        }
+        var pix=(byte[])original.Clone();
+        bool fitted=i is not (30 or 31 or 32 or 33 or 34 or 41 or 43 or 44 or 63 or 64 or 65 or 93 or 94 or 96 or 97 or 98 or 101 or 103 or 104 or 105 or 106 or 107 or 115 or 188);
+        int shift=i is >=12 and <=17 ? 11 : i is 30 or 44 or 63 or 64 or 104 or 105 or 106 or 119 ? 8:0;
+        for(int py=Math.Max(p.EyeY+16,p.Waist-38);py<190;py++)
+        for(int px=56;px<=184;px++)
+        {
+            int k=(py*240+px)*4,x=px-120,y=py-p.Waist,m=Math.Abs(x);
+            if(InFront(i,x,y))continue;
+            int alpha=original[k+3],b=original[k],g=original[k+1],r=original[k+2];
+            int seam=x<0?p.ShoeL:p.ShoeR,ankle=py-seam;
+            bool foot=ankle>=0 && y>=1;
+            int radius=y<0?34:sitting?55:side?64:i is 74 or 76 or 77 or 115 or (>=96 and <=98) or 33?54:36;
+            if(Math.Abs(x-(y<0?shift:0))>radius)continue;
+            // Original ink is retained along the outline and at the seams.
+            // Brown hair, skin, coloured accessories and translucent fringes are excluded.
+            bool neutral=alpha>222 && r>19 && g>16 && b>14 && r-g<=23 && r-b<=27
+                && r-g>=-8 && r-b>=-12 && 100*g>=r*74 && 100*b>=r*66 && (r<146||foot);
+            bool flare=skirt && !sitting && fitted && y>=0;
+            int hem=dress ? (top==15?27:top==16?19:23) : bottom is 2 or 12?18:bottom==10?24:21;
+            if(side)hem-=3;
+            double width=(side?16:18)+y*(bottom==12 && !dress ? 0.42 : 0.72);
+            int drift=side?(int)(-y*.28):0;
+            double cross=Math.Abs(x-drift);
+            bool overlay=flare && y<=hem && cross<=width && !foot;
+            if(overlay)
             {
-                c=bottom;
-                factor=.91;
-                if(look[2]==3)factor=1-.32*(Math.Abs(Math.Round(d)%9)<2?1:0);
-                if(y==waistY+1 || y==waistY+(look[2]==4?32:20) || Math.Abs(d)>23+(y-waistY)*.52)factor=.48;
-                if(look[2]==4 && (x%10<2 || y%10<2))factor=.65;
-                pix[j+3]=255; alpha=255;
+                // A hand in front of a skirt must keep its border, including the
+                // outline one pixel outside the opaque skin region.
+                bool arm=false;
+                for(int yy=-2;yy<=2&&!arm;yy++)
+                for(int xx=-2;xx<=2;xx++)
+                {
+                    int at=k+yy*960+xx*4;
+                    if(at<0||at+3>=original.Length)continue;
+                    if(original[at+2]>150 && original[at+2]-original[at+1]>24 && original[at+3]>170){arm=true;break;}
+                }
+                if(arm)continue;
             }
-            else if(upper)
+            if(!neutral&&!overlay)continue;
+            int light=(r+g+b)/3;
+            Color dye;double f;
+            if(y<0)
             {
-                if(look[1]==0 && look[0]==0)continue;
-                if(look[0]==1 && y%9<3)c=Colors.Ivory;
-                if(look[0]==2 && Math.Abs(d)<3)c=detail;
-                if(look[0]==2 && Math.Abs(d)>12)factor*=.62;
-                if(look[0]==3 && y<waistY-22 && Math.Abs(d)<25)factor*=.62;
-                if(look[0]==4 && (x%10<2 || y%10<2))c=detail;
-                if(look[0]==5 && y>=waistY-6)c=detail;
+                if(!coat && look[9]!=3)continue;
+                int u=x-shift;
+                if(y< -34 || (y< -30&&Math.Abs(u)>23) || (y< -10 && r>118))continue;
+                dye=upper; f=Math.Clamp(light/67.0,.29,1.22);
+                bool tube=top is 7 or 8 or 9 or 16;
+                int edge=-19+(top is 8 or 16?Math.Max(0,4-Math.Abs(u)/2):0);
+                bool sleeveless=tube || top is 10 or 11 or 12 or 14 or 18;
+                if((tube&&y<edge) || (sleeveless&&Math.Abs(u)>16&&y< -10))
+                {
+                    dye=Skin; f=Math.Clamp(.61+light/165.0,.55,1.03);
+                }
+                else
+                {
+                    if(tube&&y<=edge+1){dye=top==8?Cream:Black;f=.9;}
+                    if(top==1&& (y+36)%9<3)dye=Cream;
+                    if(top==2){if(Math.Abs(u)<2)dye=Gold;else if(Math.Abs(u)>11)f*=.57;}
+                    if(top==3&&y< -22)f*=.55;
+                    if(top is 4 or 9 or 15 && (Math.Abs(u)%10<2||y%10==0))dye=look[1]==0?Cream:Black;
+                    if(top==6)
+                    {
+                        if(y< -17&&Math.Abs(u)<-y-15)dye=Cream;
+                        if(Math.Abs(u)<2&&y%6>-3)dye=Gold;
+                    }
+                    if(top==8&&Math.Abs(u)<7&&Math.Abs(Math.Abs(u)-(y+32)%7)<=1)dye=Cream;
+                    if(top==12 && ((int)(23+u+4*Math.Sin(y*.42+u*.2))%9)<4)dye=Black;
+                    if(top==14 && y < -21 && Math.Abs(u)<9)dye=Skin;
+                    if(top==17&&Math.Abs(u)<5)dye=Cream;
+                    if(top is 10 or 11 or 12 or 18 && y> -5){dye=Skin;f=.95;}
+                    if(top==18&&Math.Abs(u)>10&&y< -12)dye=Black;
+                    if((top==5||look[9]==3)&&Motif(u,y,Heart)||top==10&&Motif(u,y,Star)||top==11&&Motif(u,y,Butterfly))
+                    {dye=look[1] is 1 or 9 or 10 ? Black:Cream;f=1;}
+                    if(!coat&&(look[9]!=3||!Motif(u,y,Heart)))continue;
+                }
             }
-            else if(footwear)
+            else if(foot)
             {
-                if(look[5]==0 && look[4]==0)continue;
-                if(look[4]==1 && y>181)c=Colors.White;
-                if(look[4]==2 && (y==163||y==164))c=detail;
-                if(look[4]==3 && y%5<2)c=Colors.Ivory;
-                if(look[4]==4 && y<176)c=Colors.Ivory;
+                if(!feet)continue;
+                dye=shoes;f=Math.Clamp(.17+light/126.0,.27,1.16);
+                int local=Math.Abs(x)-14;
+                if(shoe<=5)
+                {
+                    if(ankle>11 || shoe==1&&light>125 || shoe==4&&ankle<6){dye=Cream;f=.95;}
+                    if(shoe==2&&ankle<4)dye=Black;
+                    if(shoe==3&&ankle<8&&ankle%4==0)dye=Cream;
+                    if(shoe==5&&ankle>=4&&ankle<8)dye=look[5]==1?Black:Cream;
+                }
+                else
+                {
+                    bool heel=shoe<=8;
+                    if(ankle<(heel?7:6)&&Math.Abs(local)<9){dye=sock>0?socks:Skin;f=.96;}
+                    if(heel && ankle>=10 && ankle<15 && local> -8 && local<0 && !sitting && !side)
+                    { pix[k]=pix[k+1]=pix[k+2]=pix[k+3]=0;continue; }
+                    if(shoe==7&&ankle<3||shoe==10&&ankle==4)dye=Black;
+                    if(shoe==8&&ankle>=11)dye=Gold;
+                    if(shoe==9&&ankle==8||shoe==11&&ankle<=7&&Math.Abs(local)<2)dye=Cream;
+                    if(shoe==10 && Math.Abs(local)<6 && ankle is 5 or 6 or 7){dye=Gold;f=1;}
+                }
             }
             else
             {
-                if(look[3]==0 && look[2]==0)continue;
-                if(flared && legsVisible){c=Px.Ink("46334a").Color;factor*=.82;}
-                if(look[2]==1 && Math.Abs(d)>19)c=detail;
-                if(look[2]==5 && y>waistY+18)c=Px.Ink("594e65").Color;
+                int sockH=sock switch {1=>5,2=>12,3=>17,4=>25,5=>16,_=>0};
+                if(overlay || (skirt&&(sitting||y<=hem)))
+                {
+                    dye=lower;
+                    f=overlay ? .97-.18*cross/width : Math.Clamp(light/81.0,.32,1.15);
+                    if((dress&&top==14||!dress&&bottom==3) && Math.Abs((int)((x-drift)*22/width))%7<=1)f*=.62;
+                    if((dress&&top==15||!dress&&bottom==4) && (Math.Abs(x)%9<2||y%9<2))dye=look[dress?1:3]==0?Cream:Black;
+                    if((!dress&&bottom==10||dress&&top==16) && (y%9==6||y%9==7))dye=Cream;
+                    if(!dress&&bottom==11 && Math.Abs(x)<2 && y%6<3)dye=Gold;
+                    if(dress&&top==17&&y<5)dye=Black;
+                    if(overlay)
+                    {
+                        alpha=pix[k+3]=255;
+                        if(cross>width-1.6 || y==hem||y==hem-1){dye=Black;f=.78;}
+                        else if(y==0||y==1)f*=.67;
+                    }
+                }
+                else if(sock>0 && ankle>=-sockH)
+                {
+                    dye=socks;f=Math.Clamp(light/82.0,.4,1.13);
+                    if(sock==3&&(-ankle%7)<3)dye=look[11]==1?Black:Cream;
+                    if(sock==4&& (x+y)%6!=0 && (x-y)%6!=0){dye=Skin;f=.92;}
+                    if(sock==5&&ankle< -11&&Math.Abs(x)%6<4)dye=Cream;
+                    if(ankle==-sockH)f*=.5;
+                }
+                else if(feet && shoe is 2 or 3 && ankle>= (shoe==2?-12:-6))
+                {dye=shoes;f=.72;if(ankle==-10||ankle==-5)dye=Gold;}
+                else
+                {
+                    if(!legs)continue;
+                    dye=lower;f=Math.Clamp(light/80.0,.28,1.18);
+                    if(skirt||bottom==5&&y>14){dye=Skin;f=Math.Clamp(.62+light/215.0,.5,1.03);}
+                    if(bottom==1&&m>19)dye=Cream;
+                    if(bottom==6&&y%11==0)f*=.92;
+                    if(bottom==7 && y is 14 or 15 or 21 && m>7 && m<19)dye=Cream;
+                    if(bottom==8 && m>=14 && y is >=7 and <=18){f*=.66;if(y==9)dye=Gold;}
+                    if(bottom==9 && m>15&&m<19)dye=Black;
+                    if(y<3)f*=.66;
+                }
             }
-            byte Dye(int channel)=>(byte)Math.Clamp(channel*factor*alpha/255.0,0,alpha);
-            pix[j]=Dye(c.B);pix[j+1]=Dye(c.G);pix[j+2]=Dye(c.R);
+            byte Tone(int value)=>(byte)Math.Clamp(value*f*alpha/255.0,0,alpha);
+            pix[k]=Tone(dye.B);pix[k+1]=Tone(dye.G);pix[k+2]=Tone(dye.R);
         }
+
         var body=BitmapSource.Create(240,190,96,96,PixelFormats.Pbgra32,null,pix,960);
         var visual=new DrawingVisual();
         using(var d=visual.RenderOpen())
         {
             d.DrawImage(body,new Rect(0,32,240,190));
-            d.PushTransform(new TranslateTransform(0,32));
-            if(!handsFull && (look[0]==5 || look[9]==3))
-            {
-                d.PushTransform(new TranslateTransform(waistX,waistY-17));
-                Px.Path(d,look[0]==5?"ffebd5":Swatch[look[7]],"M0,6 L-8,-1 -8,-5 -4,-7 0,-4 4,-7 8,-5 8,-1 Z");d.Pop();
-            }
-            if(!handsFull && look[9]==2){Px.Disc(d,"ffe0a3",waistX,waistY-25,4);Px.Disc(d,"ffefcb",waistX,waistY-26,2);}
             if(i!=41)
             {
-                d.PushTransform(new TranslateTransform(eyeX,eyeY));
-                if(look[6]!=0 && i is not (>=99 and <=102)) Hat(d,look[6],Swatch[look[7]],side);
-                if(look[8]!=0 && i is not (>=162 and <168) && i is not (>=99 and <=102) && i!=119)
-                    Glasses(d,look[8],side);
-                if(look[9] is 1 or 4 or 5)
+                if(look[6]!=0 && i is not (>=99 and <=102))
+                {
+                    d.PushTransform(new TranslateTransform(p.CrownX,32+p.CrownY+11));
+                    d.PushTransform(new RotateTransform(p.Roll*.36));
+                    Hat(d,look[6],Swatch[look[7]],side);
+                    d.Pop();d.Pop();
+                }
+                d.PushTransform(new TranslateTransform(p.EyeX+(side?16:0),32+p.EyeY));
+                d.PushTransform(new RotateTransform(p.Roll));
+                if(look[8]!=0 && i is not (>=162 and <=167) && i is not (>=99 and <=102) && i!=119)
+                {
+                    d.PushTransform(new ScaleTransform(.87,.85));
+                    Glasses(d,look[8],side);d.Pop();
+                }
+                if(!side && look[9] is 1 or 4 or 5)
                 {
                     string shade=look[9]==4?"ffe370":Swatch[look[7]];
                     if(look[9]==1){Px.Box(d,shade,-52,-26,22,5);Px.Box(d,"fff7ee",-50,-25,13,1);}
                     if(look[9]==4)Px.Spark(d,-39,14,6,shade);
-                    if(look[9]==5){for(int p=0;p<6;p++)Px.Disc(d,"ffbde1",-42+Math.Cos(p*1.047)*6,-34+Math.Sin(p*1.047)*6,4);Px.Disc(d,"ffe594",-42,-34,4);}
+                    if(look[9]==5){for(int a=0;a<6;a++)Px.Disc(d,"ffbde1",-42+Math.Cos(a*1.047)*6,-34+Math.Sin(a*1.047)*6,4);Px.Disc(d,"ffe594",-42,-34,4);}
                 }
-                d.Pop();
+                d.Pop();d.Pop();
             }
-            d.Pop();
         }
         var result=new RenderTargetBitmap(240,222,96,96,PixelFormats.Pbgra32);
         result.Render(visual);result.Freeze();return result;
@@ -193,7 +298,7 @@ internal sealed class Wardrobe
     private static void Hat(DrawingContext d,int type,string c,bool side)
     {
         const string ink="331f37";
-        d.PushTransform(new TranslateTransform(side?-23:-8,-59));
+        d.PushTransform(new TranslateTransform(0,0));
         switch(type)
         {
             case 1:
@@ -237,7 +342,7 @@ internal sealed class Wardrobe
             else d.DrawRoundedRectangle(lens,line,new Rect(x-17,-12,34,25),8,8);
             if(dark)Px.Line(d,"d3cde9",x-10,0,x-5,-6,2);
         }
-        Px.Line(d,color,-4,-3,4,-3,3);Px.Line(d,color,-39,-6,-49,-10,3);
+        if(!side)Px.Line(d,color,-4,-3,4,-3,3);Px.Line(d,color,-39,-6,-49,-10,3);
         if(!side)Px.Line(d,color,36,-6,43,-10,3);
     }
 }

@@ -27,11 +27,15 @@ jobs:
             if (Test-Path -LiteralPath 'test-failure.txt') { Get-Content -LiteralPath 'test-failure.txt' }
             throw "Mascot self-test failed: $($result.ExitCode)"
           }
+          $contact = [Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path "looks.jpg")))
+          for ($i=0; $i -lt $contact.Length; $i+=4000) {
+            Write-Output ("PREVIEW=" + $contact.Substring($i, [Math]::Min(4000, $contact.Length - $i)))
+          }
       - name: Include new sprite sheets
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist/Cartelas
-          Copy-Item -LiteralPath Cartelas/Reacoes.png,Cartelas/Cotidiano.png -Destination dist/Cartelas
+          Copy-Item -LiteralPath Cartelas/Movimentos.png,Cartelas/Brincadeiras.png,Cartelas/Reacoes.png,Cartelas/Cotidiano.png -Destination dist/Cartelas
       - uses: actions/upload-artifact@v4
         with:
           name: EduardaMascote-Windows

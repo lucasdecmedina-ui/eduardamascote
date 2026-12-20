@@ -82,7 +82,7 @@ internal sealed class PhoneServer : IDisposable
             return (int)result.StatusCode;
         }
         if(await Dress("wrong",new int[10])!=403||await Dress(server.key,new[]{999})!=400||
-            await Dress(server.key,Enumerable.Repeat(-1,10).ToArray())!=400 ||await Dress(server.key,new int[10])!=200)return false;
+            await Dress(server.key,Enumerable.Repeat(-1,10).ToArray())!=400 ||await Dress(server.key,new int[10])!=200||await Dress(server.key,new int[12])!=200||await Dress(server.key,new int[11])!=400)return false;
         if (await Post("invalid", "teste", "dog") != 403) return false;
         if (await Post(server.key, "teste", "unknown") != 400) return false;
         if (await Post(server.key, new string('x', 241), "kiss") != 400) return false;
@@ -157,13 +157,15 @@ internal sealed class PhoneServer : IDisposable
             int[]? values=null;
             if(path!="/current")
             {
-                if(!doc.RootElement.TryGetProperty("look",out var array)||array.ValueKind!=JsonValueKind.Array||array.GetArrayLength()!=10)
+                if(!doc.RootElement.TryGetProperty("look",out var array)||array.ValueKind!=JsonValueKind.Array||array.GetArrayLength() is not (10 or 12))
                 {await Reply(stream,400,"text/plain","Invalid outfit",ct);return;}
                 values=array.EnumerateArray().Select(x=>x.ValueKind==JsonValueKind.Number&&x.TryGetInt32(out int n)?n:-1).ToArray();
                 if(!Wardrobe.Valid(values)){await Reply(stream,400,"text/plain","Invalid outfit",ct);return;}
             }
             try
             {
+                if(path=="/preview" && Read("pose") is "walk" or "sit" or "dance" or "chanel" or "wave")
+                    path="/"+Read("pose");
                 var result=await wardrobe(path,values);
                 await Reply(stream,200,"application/json",result,ct);
             }

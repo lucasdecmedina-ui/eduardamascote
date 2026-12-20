@@ -172,7 +172,7 @@ internal sealed class MascotWindow : Window
             closet.Load();
             nextRescue=Now+random.Next(72,151);
             nextCry=Now+random.Next(165,320);
-            LoadExistingSprite();
+            BuiltIn();
             Extras.Organize();
             if (frames.Length == 0) ImportSprite();
             clock.Tick += (_, _) => Tick();
@@ -244,7 +244,8 @@ internal sealed class MascotWindow : Window
         Item("Conectar celular (mesmo Wi-Fi)", ConnectPhone);
         Item("Desconectar celular", () => { phone?.Dispose(); phone=null; pending=null; });
         var art=Group("Cartelas");
-        Item("Importar cartelas PNG…", ImportSprite,art);
+        Item("Usar cartelas 3.1", BuiltIn,art);
+        Item("Importar cartelas antigas nesta sessão…", ImportSprite,art);
         Item("Colar imagem da área de transferência", Paste,art);
         Item("Abrir pasta das cartelas", OpenAlbum,art);
         var options=Group("Preferências");
@@ -257,7 +258,7 @@ internal sealed class MascotWindow : Window
         }
         Toggle("Dançar com Spotify",()=>spotify.Enabled,v=>spotify.Enabled=v);
         Toggle("Resgate aleatório",()=>rescueEnabled,v=>rescueEnabled=v);
-        Item("Restaurar roupa original",()=>{try{closet.Set(new int[10]);shownFrame=-1;}catch(Exception ex){Error(ex);}},options);
+        Item("Restaurar roupa original",()=>{try{closet.Set(new int[12]);shownFrame=-1;}catch(Exception ex){Error(ex);}},options);
         var check=new MenuItem{Header="Movimentos automáticos",IsCheckable=true,IsChecked=true};
         options.Items.Add(check); menu.Opened+=(_,_)=>check.IsChecked=auto;
         check.Click+=(_,_)=>{auto=check.IsChecked;if(!Airborne){ResetTouch();Change(Mood.Idle,0);}};
@@ -316,29 +317,17 @@ internal sealed class MascotWindow : Window
     }
 
 
-    private void LoadExistingSprite()
+    private void BuiltIn()
     {
-        try { Directory.CreateDirectory(Album.Art); } catch(IOException) { } catch(UnauthorizedAccessException) { }
-        foreach (var path in Album.Candidates())
-        {
-            try
-            {
-                using var stream=File.OpenRead(path);
-                var sheet=Atlas.Read(stream);
-                var kind=Use(sheet);
-                if (!File.Exists(Path.Combine(Album.Art,Album.Name(kind)))) Album.Keep(sheet,kind,path);
-            }
-            catch(Exception) { /* A bad optional local PNG must not prevent startup. */ }
-        }
+        mainArt=Extras.Base.Take(48).ToArray();
+        funArt=Extras.Base.Skip(48).ToArray();
         RefreshArt();
-        if(mainArt!=null && funArt!=null && !File.Exists(Path.Combine(Album.Art,Album.Name(96))))
-            try { Album.Export(frames); } catch(Exception) { /* still show the imported artwork */ }
     }
 
     private int Use(BitmapSource sheet)
     {
         if(Extras.IsEmbeddedArt(sheet))
-            throw new InvalidDataException("Essa cartela já vem na versão 3.0. Para recuperar as poses da 2.0, selecione Eduarda-96.png ou os dois arquivos Movimentos e Brincadeiras.");
+            throw new InvalidDataException("Essa cartela já vem na versão 3.1. Para recuperar as poses da 2.0, selecione Eduarda-96.png ou os dois arquivos Movimentos e Brincadeiras.");
         int kind=Atlas.Identify(sheet);
         var contents=Atlas.Slice(sheet,kind);
         switch(kind)
@@ -395,7 +384,7 @@ internal sealed class MascotWindow : Window
             catch(Exception ex){Error(ex);}
         }
         if(imported) FinishImport();
-        else if(embedded) Error(new InvalidDataException("Reações e Cotidiano já estão instaladas. Selecione Eduarda-96.png ou as cartelas Movimentos e Brincadeiras da versão 2.0."));
+        else if(embedded) BuiltIn();
     }
 
     private void Paste()
@@ -920,7 +909,7 @@ internal sealed class MascotWindow : Window
         Require(w.mood==Mood.Grumpy && w.speech.Text.Contains('@'),"no smile after escape");
         w.ResetTouch();w.HandleClick();
         Require(w.mood==Mood.Smile,"normal clicks recover");
-        foreach(var file in new[]{"Reacoes.png","Cotidiano.png"})
+        foreach(var file in Extras.Sheets)
         {
             using var png=typeof(Extras).Assembly.GetManifestResourceStream(file)!;
             Require(Extras.IsEmbeddedArt(Atlas.Read(png)),"guard against overwriting the base");
@@ -945,7 +934,7 @@ internal sealed class MascotWindow : Window
         for(int n=0;n<8;n++)
         {
             int[] look={n%6,2,n%6,4,n%5,6,n,13,n%6,n%6};
-            Require(Wardrobe.Preview(Extras.Frames[84],look).Length>400,"outfit image");
+            Require(Wardrobe.Preview(Extras.Frames[84],look,180).Length>400,"outfit image");
             w.closet.Set(look,false);
             foreach(var i in new[]{0,11,26,39,63,72,93,103,155,188}) w.closet.Frame(i>=96 ? Extras.Frames[i-96]:w.frames[i],i);
         }
@@ -974,6 +963,7 @@ internal sealed class MascotWindow : Window
         w.ReceiveMessage(new string('x',240),"dog");
         Require(w.Height>252 && w.mood==Mood.Dog && !w.angryExit,"phone speech");
         w.Close();
+        LookTests.Check();
         return MakeQr("http://127.0.0.1:12345/#key=test").PixelWidth>0;
     }
 
@@ -982,7 +972,8 @@ internal sealed class MascotWindow : Window
         => Dispatcher.InvokeAsync(()=>
         {
             if(phone==null||frames.Length==0)throw new InvalidOperationException();
-            var outfit=values??closet.Current;
+            int pose=path switch{"/walk"=>8,"/sit"=>37,"/dance"=>74,"/chanel"=>47,"/wave"=>183,_=>0};
+            var outfit=values==null?closet.Current:Wardrobe.Normalize(values);
             if(path=="/dress")
             {
                 closet.Set(outfit);
@@ -990,7 +981,7 @@ internal sealed class MascotWindow : Window
                 if(!Airborne && !pressed && !angryExit && Now>cooldown)Change(Mood.Wave,1800);
                 else RenderFrame();
             }
-            var avatar=Convert.ToBase64String(Wardrobe.Preview(frames[0],outfit));
+            var avatar=Convert.ToBase64String(Wardrobe.Preview(pose<96?frames[pose]:Extras.Frames[pose-96],outfit,pose));
             return System.Text.Json.JsonSerializer.Serialize(new {look=outfit,avatar,full=mainArt!=null&&funArt!=null});
         }).Task;
 
