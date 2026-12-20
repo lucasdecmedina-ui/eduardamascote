@@ -14,7 +14,6 @@ using WinForms = System.Windows.Forms;
 
 namespace EduardaMascote;
 
-internal enum Mood { Idle, Walk, Smile, Laugh, Grumpy, Sit, Sleep, Drag, Kiss, Dog, Pet }
 
 internal static class Program
 {
@@ -49,11 +48,25 @@ internal sealed class MascotWindow : Window
     private readonly TextBlock speech = new();
     private readonly Image sprite = new();
     private readonly Border placeholder = new();
-    private readonly DispatcherTimer clock = new() { Interval = TimeSpan.FromMilliseconds(50) };
+    private readonly DispatcherTimer clock = new() { Interval = TimeSpan.FromMilliseconds(16) };
+    private readonly System.Diagnostics.Stopwatch time = System.Diagnostics.Stopwatch.StartNew();
+    private readonly RotateTransform tilt = new();
+    private readonly TranslateTransform offset = new();
+    private readonly Effects fx = new();
+    private readonly Flight flight = new();
+    private ImageSource[]? classic, mainArt, funArt;
+    private Touch touch;
+    private double modeUntil, petUntil, strokeStart, prevTick, peak, swing, spin, stretch, sampledX, sampledY, dropX, walkSpeed;
+    private double lastKiss = -10, lastPop, lastGaze;
+    private int kisses;
+    private bool menuOpen, retiringLeaf, holdingPet, phoneSpeech, uiBusy;
+    private (string Text,string Mood)? pending;
+    private double Now => time.Elapsed.TotalSeconds;
+    private double Floor => Math.Max(SystemParameters.WorkArea.Top,SystemParameters.WorkArea.Bottom - Height + 2);
+    private bool Airborne => mood is Mood.Fall or Mood.Land or Mood.Drag;
     private readonly Random random = new();
     private readonly Queue<DateTime> clicks = new();
     private readonly ScaleTransform spriteScale = new(1, 1);
-    private readonly string dataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EduardaMascote");
     private WinForms.NotifyIcon? tray;
     private PhoneServer? phone;
     private ImageSource[] frames = Array.Empty<ImageSource>();
@@ -107,18 +120,32 @@ internal sealed class MascotWindow : Window
 
         sprite.Stretch = Stretch.Uniform;
         sprite.RenderTransformOrigin = new Point(.5, .92);
-        sprite.RenderTransform = spriteScale;
+        var transform = new TransformGroup();
+        transform.Children.Add(spriteScale); transform.Children.Add(tilt); transform.Children.Add(offset);
+        sprite.RenderTransform = transform;
         sprite.Cursor = Cursors.Hand;
         RenderOptions.SetBitmapScalingMode(sprite, BitmapScalingMode.NearestNeighbor);
         Grid.SetRow(sprite, 1);
         root.Children.Add(sprite);
+        Grid.SetRowSpan(fx,2);
+        fx.VerticalAlignment=VerticalAlignment.Bottom;
+        fx.Height=252;
+        root.Children.Add(fx);
+        Panel.SetZIndex(balloon,3);
+        AllowDrop=true;
+        DragOver+=(_,e)=> { e.Effects=e.Data.GetDataPresent(DataFormats.FileDrop)?DragDropEffects.Copy:DragDropEffects.None; e.Handled=true; };
+        Drop+=(_,e)=> { if(e.Data.GetData(DataFormats.FileDrop) is string[] files) ImportPaths(files); };
+        PreviewKeyDown+=(_,e)=> {
+            if (e.Key==Key.Escape) ResetTouch();
+            if (e.Key==Key.V && (Keyboard.Modifiers & ModifierKeys.Control)!=0) Paste();
+        };
         sprite.MouseLeftButtonDown += Press;
         sprite.MouseMove += Move;
         sprite.MouseLeftButtonUp += Release;
-        sprite.LostMouseCapture += (_, _) => { if (pressed) { pressed = false; dragging = false; Change(Mood.Idle, 0); } };
+        sprite.LostMouseCapture += (_,_)=> { if(!pressed)return; bool dropped=dragging; pressed=dragging=holdingPet=false; if(dropped) BeginDrop(); };
         sprite.ContextMenu = MakeMenu();
 
-        var label = new TextBlock { Text = "♡\nClique para importar\nseu sprite PNG", Foreground = Brushes.White,
+        var label = new TextBlock { Text = "♡\nImportar cartelas\nPNG", Foreground = Brushes.White,
             TextAlignment = TextAlignment.Center, FontSize = 14, VerticalAlignment = VerticalAlignment.Center };
         placeholder.Child = label;
         placeholder.Background = new SolidColorBrush(Color.FromRgb(48, 36, 49));
@@ -139,7 +166,7 @@ internal sealed class MascotWindow : Window
             clock.Tick += (_, _) => Tick();
             clock.Start();
             MakeTray();
-            Say(frames.Length > 0 ? "Oi, amor ♡" : "Escolha a cartela PNG!", 3500);
+            prevTick=Now;
         };
         Closed += (_, _) =>
         {
@@ -149,31 +176,76 @@ internal sealed class MascotWindow : Window
         };
     }
 
+
     private ContextMenu MakeMenu()
     {
         var menu = new ContextMenu();
-        void Item(string title, Action act) {
-            var item = new MenuItem { Header = title };
-            item.Click += (_, _) => act(); menu.Items.Add(item);
+        menu.Opened += (_,_) => { menuOpen=true; };
+        menu.Closed += (_,_) => { menuOpen=false; };
+        void Item(string title, Action act,ItemsControl? parent=null)
+        {
+            var item = new MenuItem { Header = title, Padding = new Thickness(6,4,10,4) };
+            item.Click += (_, _) => act(); (parent??menu).Items.Add(item);
         }
-        Item("Andar", () => StartWalk(false));
-        Item("Ficar com a salsichinha", () => Change(Mood.Dog, 7500, "Minha bebê ♡"));
-        Item("Sentar com a salsichinha", () => Change(Mood.Pet, 7500));
-        Item("Beijinho", () => Change(Mood.Kiss, 2800, "Mwah! ♡"));
-        Item("Risadinha", () => Change(Mood.Laugh, 2600, "KKKKKK"));
-        Item("Soneca", () => Change(Mood.Sleep, 15000, "Zzz..."));
+        MenuItem Group(string title)
+        {
+            var group=new MenuItem{Header=title}; menu.Items.Add(group); return group;
+        }
+        Item("Beijinho",()=>SelectTouch(Touch.Kisses));
+        Item("Carinho",()=>SelectTouch(Touch.Strokes));
+        Item("Dar docinho",()=>Play(Mood.Candy,4760));
+        Item("Voltar ao clique normal",ResetTouch);
         menu.Items.Add(new Separator());
-        Item("Ativar / pausar movimentos automáticos", () => { auto = !auto; Change(Mood.Idle, 0); Say(auto ? "Bora!" : "Modo quietinha", 1800); });
-        Item("Tamanho pequeno", () => ResizeMascot(.75));
-        Item("Tamanho normal", () => ResizeMascot(1));
-        Item("Tamanho grande", () => ResizeMascot(1.3));
+        var pets=Group("Chanel");
+        Item("Jogar bolinha",()=>Play(Mood.Fetch,4900),pets);
+        Item("Pegar no colo",()=>Play(Mood.Dog,7300),pets);
+        Item("Fazer carinho na Chanel",()=>Play(Mood.Pet,5600),pets);
+        var play=Group("Brincadeiras");
+        Item("Olhar e apontar",()=>Play(Mood.Watch,4750),play);
+        Item("Brincar de boneca",()=>Play(Mood.Doll,8500),play);
+        Item("Pular corda",()=>Play(Mood.Rope,5100),play);
+        Item("Dançar",()=>Play(Mood.Dance,5100),play);
+        Item("Tomar Coca-Cola Zero",()=>Play(Mood.Cola,3300),play);
+        Item("Oferecer Monster branco",()=>Play(Mood.Offer,3650),play);
+        Item("Fazer muque",()=>Play(Mood.Flex,3800),play);
+        var gestures=Group("Outras animações");
+        Item("Acenar",()=>Play(Mood.Wave,2150),gestures);
+        Item("Mandar beijo",()=>Play(Mood.Kiss,2480),gestures);
+        Item("Rir",()=>Play(Mood.Laugh,2080),gestures);
+        Item("Pular",()=>Play(Mood.Jump,980),gestures);
+        Item("Andar",()=>{ if(!Airborne){ResetTouch();StartWalk(false);} },gestures);
+        Item("Correr",()=>{ if(!Airborne){ResetTouch();StartWalk(false,true);} },gestures);
+        Item("Sentar",()=>Play(Mood.Sit,6250),gestures);
+        Item("Dormir",()=>Play(Mood.Sleep,14000),gestures);
         menu.Items.Add(new Separator());
         Item("Conectar celular (mesmo Wi-Fi)", ConnectPhone);
-        Item("Desconectar celular", () => { phone?.Dispose(); phone = null; Say("Celular desconectado.", 2300); });
-        Item("Trocar sprite PNG", ImportSprite);
+        Item("Desconectar celular", () => { phone?.Dispose(); phone=null; pending=null; });
+        var art=Group("Cartelas");
+        Item("Importar cartelas PNG…", ImportSprite,art);
+        Item("Colar imagem da área de transferência", Paste,art);
+        Item("Abrir pasta das cartelas", OpenAlbum,art);
+        var options=Group("Preferências");
+        var check=new MenuItem{Header="Movimentos automáticos",IsCheckable=true,IsChecked=true};
+        options.Items.Add(check); menu.Opened+=(_,_)=>check.IsChecked=auto;
+        check.Click+=(_,_)=>{auto=check.IsChecked;if(!Airborne){ResetTouch();Change(Mood.Idle,0);}};
+        Item("Pequena",()=>ResizeMascot(.75),options);
+        Item("Normal",()=>ResizeMascot(1),options);
+        Item("Grande",()=>ResizeMascot(1.3),options);
         Item("Fechar mascote", Close);
         return menu;
     }
+
+    private void OpenAlbum()
+    {
+        try
+        {
+            Directory.CreateDirectory(Album.Art);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Album.Art){UseShellExecute=true});
+        }
+        catch(Exception ex){ Error(ex); }
+    }
+
+    private void Error(Exception ex) => MessageBox.Show(this,ex.Message,"Eduarda Mascote",MessageBoxButton.OK,MessageBoxImage.Warning);
 
     private void MakeTray()
     {
@@ -181,7 +253,9 @@ internal sealed class MascotWindow : Window
         var menu = new WinForms.ContextMenuStrip();
         void Item(string text, Action action) => menu.Items.Add(text, null, (_, _) => Dispatcher.Invoke(action));
         Item("Conectar celular", ConnectPhone);
-        Item("Importar sprite", ImportSprite);
+        Item("Importar cartelas", ImportSprite);
+        Item("Abrir pasta das cartelas",OpenAlbum);
+        Item("Voltar ao clique normal",ResetTouch);
         Item("Mostrar mascote", () => { Show(); Activate(); });
         Item("Sair", Close);
         tray.ContextMenuStrip = menu;
@@ -191,7 +265,9 @@ internal sealed class MascotWindow : Window
     private void ResizeMascot(double newFactor)
     {
         double bottom = Top + Height;
+        if(Airborne)return;
         factor = newFactor;
+        fx.Height=252*factor;
         Width = 252 * factor;
         speech.FontSize = 14 * factor;
         balloon.MaxWidth = 242 * factor;
@@ -206,166 +282,245 @@ internal sealed class MascotWindow : Window
         Top = Math.Clamp(Top, a.Top, Math.Max(a.Top, a.Bottom - Height + 2));
     }
 
+
     private void LoadExistingSprite()
     {
-        var paths = new[] { Path.Combine(dataDir, "Sprites.png"), Path.Combine(AppContext.BaseDirectory, "Sprites.png") };
-        foreach (var path in paths)
-            if (File.Exists(path))
-                try { LoadSprite(path); return; } catch { /* allow reimport */ }
+        try { Directory.CreateDirectory(Album.Art); } catch(IOException) { } catch(UnauthorizedAccessException) { }
+        foreach (var path in Album.Candidates())
+        {
+            try
+            {
+                using var stream=File.OpenRead(path);
+                var sheet=Atlas.Read(stream);
+                var kind=Use(sheet);
+                if (!File.Exists(Path.Combine(Album.Art,Album.Name(kind)))) Album.Keep(sheet,kind,path);
+            }
+            catch(Exception) { /* A bad optional local PNG must not prevent startup. */ }
+        }
+        RefreshArt();
+        if(mainArt!=null && funArt!=null && !File.Exists(Path.Combine(Album.Art,Album.Name(96))))
+            try { Album.Export(frames); } catch(Exception) { /* still show the imported artwork */ }
+    }
+
+    private int Use(BitmapSource sheet)
+    {
+        int kind=Atlas.Identify(sheet);
+        var contents=Atlas.Slice(sheet,kind);
+        switch(kind)
+        {
+            case 12: classic=contents; break;
+            case 1: mainArt=contents; break;
+            case 2: funArt=contents; break;
+            case 96: mainArt=contents.Take(48).ToArray(); funArt=contents.Skip(48).ToArray(); break;
+        }
+        return kind;
+    }
+
+    private void RefreshArt()
+    {
+        if(mainArt==null && classic==null && funArt==null)return;
+        frames=new ImageSource[96];
+        for(int i=0;i<48;i++)
+        {
+            int backup=i switch { 6 or 7 or 8 or 9 or 10 or 11=>25,12 or 13 or 14 or 15 or 16 or 17=>29,
+                26 or 27 or 28 or 29=>36, 30 or 32 or 33 or 34=>45, 31=>46, >=36 and <=41=>6, >=42=>17, 19 or 20 or 35=>5, _=>0 };
+            frames[i]=mainArt?[i] ?? classic?[Clips.Fallback(i)] ?? funArt![backup];
+        }
+        for(int i=48;i<96;i++)frames[i]=funArt?[i-48]??frames[Clips.Basic(i)];
+        shownFrame=-1;
+        placeholder.Visibility=Visibility.Collapsed;
+        if(!Airborne) Change(Mood.Idle,0);
     }
 
     private void ImportSprite()
     {
-        auto = false;
-        var picker = new OpenFileDialog { Title = "Selecione a cartela 4 × 3 da mascote", Filter = "Imagem PNG (*.png)|*.png", CheckFileExists = true };
-        if (picker.ShowDialog(this) == true)
+        uiBusy=true;
+        try
+        {
+            var picker=new OpenFileDialog {Title="Selecione os dois PNGs da Eduarda • Movimentos e Brincadeiras",Filter="Cartelas PNG (*.png)|*.png",CheckFileExists=true,Multiselect=true};
+            if(picker.ShowDialog(this)==true) ImportPaths(picker.FileNames);
+        }
+        finally {uiBusy=false;}
+    }
+
+    private void ImportPaths(string[] paths)
+    {
+        bool imported=false;
+        foreach(var file in paths.Where(x=>x.EndsWith(".png",StringComparison.OrdinalIgnoreCase)).Take(3))
         {
             try
             {
-                LoadSprite(picker.FileName);
-                Directory.CreateDirectory(dataDir);
-                var destination = Path.Combine(dataDir, "Sprites.png");
-                if (!string.Equals(Path.GetFullPath(destination), Path.GetFullPath(picker.FileName), StringComparison.OrdinalIgnoreCase))
-                    File.Copy(picker.FileName, destination, true);
-                auto = true;
-                Say("Oi, amor ♡", 3000);
+                using var stream=File.OpenRead(file);
+                var sheet=Atlas.Read(stream);
+                int k=Use(sheet);
+                imported=true;
+                Album.Keep(sheet,k,file);
             }
-            catch (Exception ex) { MessageBox.Show(this, ex.Message, "Não foi possível importar", MessageBoxButton.OK, MessageBoxImage.Warning); }
+            catch(Exception ex){Error(ex);}
         }
-        if (frames.Length > 0) auto = true;
+        if(imported) FinishImport();
     }
 
-    private void LoadSprite(string filename)
+    private void Paste()
     {
-        var sheet = new BitmapImage();
-        using (var stream = File.OpenRead(filename))
+        try
         {
-            sheet.BeginInit();
-            sheet.CacheOption = BitmapCacheOption.OnLoad;
-            sheet.StreamSource = stream;
-            sheet.EndInit();
+            BitmapSource? source=null;
+            if (Clipboard.GetData("PNG") is Stream png)
+            {
+                if(png.CanSeek)png.Position=0;
+                source=Atlas.Read(png);
+            }
+            if(source==null && Clipboard.ContainsImage())source=Clipboard.GetImage();
+            if(source==null)throw new InvalidDataException("Copie o PNG original ou arraste os dois arquivos para a mascote.");
+            var pixel=new byte[4];
+            new FormatConvertedBitmap(source,PixelFormats.Bgra32,null,0).CopyPixels(new Int32Rect(0,0,1,1),pixel,4,0);
+            if(pixel[3]>128)throw new InvalidDataException("A imagem copiada perdeu a transparência. Use Importar cartelas PNG.");
+            int k=Use(source);
+            Album.Keep(source,k,null);
+            FinishImport();
         }
-        sheet.Freeze();
-        if (sheet.PixelWidth % 4 != 0 || sheet.PixelHeight % 3 != 0 || sheet.PixelWidth < 400 || sheet.PixelHeight < 300)
-            throw new InvalidDataException("Use a cartela de 4 colunas por 3 linhas da Eduarda.");
-        var extracted = new ImageSource[12];
-        for (int i = 0; i < 12; i++)
-        {
-            extracted[i] = ExtractPose(sheet, i);
-        }
-        frames = extracted; shownFrame = -1;
-        placeholder.Visibility = Visibility.Collapsed;
-        Change(Mood.Idle, 0);
-        RenderFrame();
+        catch(Exception ex){ Error(ex); }
     }
 
-    // The approved atlas is staggered. Keep every whole pose, including
-    // the hand, floating heart and dog's tail. Feet share a common baseline.
-    internal static ImageSource ExtractPose(BitmapSource sheet, int i)
+    private void FinishImport()
     {
-        int w = sheet.PixelWidth / 4, h = sheet.PixelHeight / 3;
-        if (sheet.PixelWidth != 1448 || sheet.PixelHeight != 1086)
+        RefreshArt();
+        if(mainArt!=null && funArt!=null)
         {
-            var plain = new CroppedBitmap(sheet, new Int32Rect(i % 4 * w, i / 4 * h, w, h));
-            plain.Freeze();
-            return plain;
+            try { Album.Export(frames); } catch(Exception ex){ Error(ex); }
         }
-        var bounds = Poses[i];
-        var rect = new Int32Rect(bounds.Left, bounds.Top, bounds.Right - bounds.Left, bounds.Bottom - bounds.Top);
-        var source = new CroppedBitmap(sheet, rect);
-        source.Freeze();
-        var drawing = new DrawingGroup();
-        using (var dc = drawing.Open())
-        {
-            dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, 392, 368));
-            dc.DrawImage(source, new Rect((392 - rect.Width) / 2.0, 360 - rect.Height, rect.Width, rect.Height));
-        }
-        var pose = new DrawingImage(drawing);
-        pose.Freeze();
-        return pose;
+        if(!Airborne)Play(Mood.Wave,2000);
     }
-
-    // Exclusive right and bottom bounds, in source pixels.
-    private static readonly (int Left, int Top, int Right, int Bottom)[] Poses = {
-        (91,0,333,346), (420,0,664,346), (754,0,999,346), (1101,0,1341,346),
-        (87,358,326,695), (410,358,655,695), (753,381,1001,695), (1101,384,1366,695),
-        (82,700,303,1060), (391,715,668,1073), (693,719,969,1073), (1017,730,1407,1066)
-    };
 
     private void Press(object sender, MouseButtonEventArgs e)
     {
-        if (frames.Length == 0) return;
-        pressed = true; dragging = false;
-        pressScreen = PointToScreen(e.GetPosition(this));
-        origin = new Point(Left, Top);
+        if (frames.Length==0) return;
+        pressed=true; dragging=false;
+        pressScreen=PointToScreen(e.GetPosition(this));
+        origin=new Point(Left,Top);
+        sampledX=Left; sampledY=Top;
         sprite.CaptureMouse();
-        e.Handled = true;
+        if(touch==Touch.Strokes && !Airborne)
+        {
+            holdingPet=true; BeginStroke();
+        }
+        e.Handled=true;
     }
 
     private void Move(object sender, MouseEventArgs e)
     {
-        if (!pressed || e.LeftButton != MouseButtonState.Pressed) return;
-        var p = PointToScreen(e.GetPosition(this));
-        var dpi = VisualTreeHelper.GetDpi(this);
-        var dx = (p.X - pressScreen.X) / dpi.DpiScaleX;
-        var dy = (p.Y - pressScreen.Y) / dpi.DpiScaleY;
-        if (!dragging && Math.Abs(dx) + Math.Abs(dy) > 7)
-        { dragging = true; Change(Mood.Drag, 0); Say("Eita!", 1500); }
-        if (dragging)
+        if (!pressed || e.LeftButton!=MouseButtonState.Pressed) return;
+        var p=PointToScreen(e.GetPosition(this));
+        var dpi=VisualTreeHelper.GetDpi(this);
+        double dx=(p.X-pressScreen.X)/dpi.DpiScaleX,dy=(p.Y-pressScreen.Y)/dpi.DpiScaleY;
+        if(!dragging && Math.Abs(dx)+Math.Abs(dy)>(holdingPet?35:6))
         {
-            Left = origin.X + dx; Top = origin.Y + dy; Clamp();
+            ResetTouch(); dragging=true; holdingPet=false; retiringLeaf=false;
+            clicks.Clear();
+            Change(Mood.Drag,0);
+        }
+        if(dragging)
+        {
+            Left=origin.X+dx; Top=origin.Y+dy; Clamp();
         }
     }
 
-    private void Release(object sender, MouseButtonEventArgs e)
+    private void Release(object sender,MouseButtonEventArgs e)
     {
         if (!pressed) return;
-        bool moved = dragging;
-        pressed = false; dragging = false;
+        var tapped=e.GetPosition(fx);
+        bool moved=dragging, stroked=holdingPet;
+        pressed=dragging=holdingPet=false;
         sprite.ReleaseMouseCapture();
-        if (moved) { Change(Mood.Idle, 0); Say("Me põe no chão!", 2000); }
-        else HandleClick();
-        e.Handled = true;
+        if(moved) BeginDrop();
+        else if(stroked) { petUntil=Now+1; modeUntil=Now+7; }
+        else if(!Airborne)
+        {
+            if(touch==Touch.Kisses) GiveKiss(tapped.X/factor,tapped.Y/factor);
+            else HandleClick();
+        }
+        e.Handled=true;
+    }
+
+    private void ResetTouch()
+    {
+        touch=Touch.Normal; modeUntil=0; holdingPet=false; petUntil=0; kisses=0;
+        clicks.Clear(); sprite.Cursor=Cursors.Hand;
+        if(mood==Mood.Cuddle)Change(Mood.Idle,0);
+    }
+    private void SelectTouch(Touch selected)
+    {
+        if(Airborne || frames.Length==0)return;
+        ResetTouch();
+        touch=selected; modeUntil=Now+7;
+        if(selected==Touch.Kisses) GiveKiss(147,145);
+        else BeginStroke();
+    }
+    private void BeginStroke()
+    {
+        if(mood!=Mood.Cuddle){strokeStart=Now;Change(Mood.Cuddle,0);}
+        petUntil=Now+1.55; modeUntil=Now+7;
+        fx.Pop(166,120,Now);
+        lastPop=Now;
+    }
+
+    private void GiveKiss(double x,double y)
+    {
+        if(Now-lastKiss>3.4)kisses=0;
+        ++kisses;lastKiss=Now;modeUntil=Now+7;
+        fx.Pop(Math.Clamp(x,64,188),Math.Clamp(y,105,198),Now,kisses>=5?3:1);
+        var reaction=kisses>=5 ? Mood.Laugh : kisses>=3 ? Mood.Bashful : Mood.Smile;
+        if(mood==reaction)until=DateTime.UtcNow.AddSeconds(2.3);
+        else Change(reaction,2300);
     }
 
     private void HandleClick()
     {
-        var now = DateTime.UtcNow;
+        var now=DateTime.UtcNow;
         clicks.Enqueue(now);
-        while (clicks.Count > 0 && now - clicks.Peek() > TimeSpan.FromSeconds(3.2)) clicks.Dequeue();
-        int count = clicks.Count;
-        if (count >= 8)
+        while(clicks.Count>0 && now-clicks.Peek()>TimeSpan.FromSeconds(3.2))clicks.Dequeue();
+        int count=clicks.Count;
+        if(count>=8) {angryExit=true;clicks.Clear();Change(Mood.Grumpy,880);}
+        else if(count>=3) Change(Mood.Grumpy,1950);
+        else Change(count==2 ? Mood.Laugh:Mood.Smile,1430);
+        if(count>=5 && !phoneSpeech) Bubble(new[]{"@!#@$%!!","&%$#@!!","#@$%!","@!#@$"}[random.Next(4)],1900,false);
+    }
+    private void Play(Mood m,int duration)
+    {
+        if(Airborne || frames.Length==0)return;
+        ResetTouch();
+        angryExit=false;
+        if(funArt==null && (m is Mood.Watch or Mood.Doll or Mood.Fetch or Mood.Rope or Mood.Dance or Mood.Cola or Mood.Offer or Mood.Flex))
         {
-            angryExit = true; clicks.Clear();
-            Change(Mood.Grumpy, 850, "#@$%! PARA!!");
+            var answer=MessageBox.Show(this,"Esta animação usa a cartela de brincadeiras. Importar os PNGs agora?","Cartelas da Eduarda",MessageBoxButton.YesNo,MessageBoxImage.Information);
+            if(answer==MessageBoxResult.Yes)ImportSprite();
+            if(funArt==null)return;
         }
-        else if (count >= 5)
-            Change(Mood.Grumpy, 2300, new[] { "@!#@$%!!", "&%$#@!!", "#@$%! 😠" }[random.Next(3)]);
-        else if (count >= 3)
-            Change(Mood.Grumpy, 1800, "Ei! Para de cutucar!");
-        else
-            Change(count == 2 ? Mood.Laugh : Mood.Smile, 1500, count == 2 ? "KKKKK" : "Oi!");
+        Change(m,duration);
     }
 
-    private void Change(Mood next, int ms, string? words = null)
+    private void Change(Mood next,int ms)
     {
-        mood = next; entered = DateTime.UtcNow;
-        until = ms == 0 ? DateTime.MaxValue : entered.AddMilliseconds(ms);
-        if (next == Mood.Idle) nextActivity = entered.AddMilliseconds(random.Next(4500, 10000));
-        if (next != Mood.Walk) facing = 1;
-        if (next != Mood.Grumpy && next != Mood.Walk) angryExit = false;
-        if (words != null) Say(words, Math.Max(1800, ms));
+        mood=next; entered=DateTime.UtcNow;
+        until=ms==0 ? DateTime.MaxValue:entered.AddMilliseconds(ms);
+        if(next==Mood.Idle)nextActivity=entered.AddMilliseconds(random.Next(3100,7200));
+        if(next is not (Mood.Walk or Mood.Run))facing=1;
+        if(next is not (Mood.Grumpy or Mood.Run or Mood.Walk))angryExit=false;
+        if(next==Mood.Watch)lastGaze=-1;
+        if(next is Mood.Kiss or Mood.Candy)lastPop=Now;
         RenderFrame();
     }
 
-    private void Say(string words, int ms)
+    private void Bubble(string words,int milliseconds,bool fromPhone)
     {
-        speech.Text = words;
-        balloon.Visibility = Visibility.Visible;
-        PositionBubble(Top + Height);
-        speechUntil = DateTime.UtcNow.AddMilliseconds(ms);
+        if(string.IsNullOrWhiteSpace(words))return;
+        phoneSpeech=fromPhone;
+        speech.Text=words;
+        balloon.Visibility=Visibility.Visible;
+        PositionBubble(Top+Height);
+        speechUntil=DateTime.UtcNow.AddMilliseconds(milliseconds);
     }
-
     private void PositionBubble(double bottom)
     {
         double available = Math.Max(70, balloon.MaxWidth - 26);
@@ -376,109 +531,292 @@ internal sealed class MascotWindow : Window
         Top = Math.Max(SystemParameters.WorkArea.Top, bottom - Height);
     }
 
-    private void StartWalk(bool fleeing)
+
+
+    private void BeginDrop()
     {
-        var area = SystemParameters.WorkArea;
-        double min = area.Left, max = Math.Max(min, area.Right - Width);
-        double step = fleeing ? 460 : random.Next(100, 320);
-        var direction = fleeing ? (Left > (min + max) / 2 ? -1 : 1) : (random.Next(2) == 0 ? -1 : 1);
-        targetX = Math.Clamp(Left + direction * step, min, max);
-        if (Math.Abs(targetX - Left) < 15) targetX = Math.Clamp(Left - direction * step, min, max);
-        Change(Mood.Walk, 0);
-        facing = targetX < Left ? -1 : 1;
+        if (Floor-Top<1) { Top=Floor;Change(Mood.Land,530);return; }
+        dropX=Left;
+        flight.Begin(Floor-Top,factor);
+        Change(Mood.Fall,0);
+    }
+
+    private void StartWalk(bool fleeing,bool run=false)
+    {
+        var area=SystemParameters.WorkArea;
+        double min=area.Left,max=Math.Max(min,area.Right-Width);
+        double step=(fleeing ? 440:run ? 365:random.Next(140,310))*factor;
+        int direction=fleeing ? (Left>(min+max)/2?-1:1) : (random.Next(2)==0?-1:1);
+        targetX=Math.Clamp(Left+direction*step,min,max);
+        if(Math.Abs(targetX-Left)<90)targetX=Math.Clamp(Left-direction*step,min,max);
+        walkSpeed=0;
+        Change(fleeing||run ? Mood.Run : Mood.Walk,0);
+        facing=targetX<Left?-1:1;
+    }
+
+    private static readonly (Mood Mood,int Ms)[] Actions={
+        (Mood.Walk,0),(Mood.Walk,0),(Mood.Run,0),(Mood.Sit,5500),(Mood.Wave,1900),
+        (Mood.Pet,4300),(Mood.Dog,6300),(Mood.Sleep,12200),(Mood.Kiss,2300),
+        (Mood.Laugh,1850),(Mood.Jump,960),(Mood.Walk,0),
+        (Mood.Watch,4670),(Mood.Watch,4670),(Mood.Doll,8430),(Mood.Rope,5100),
+        (Mood.Fetch,4900),(Mood.Dance,5020),(Mood.Cola,3200),(Mood.Offer,3650),
+        (Mood.Flex,3800),(Mood.Walk,0),(Mood.Walk,0),(Mood.Watch,4670)
+    };
+    private Mood previous=Mood.Idle;
+    private void NextActivity()
+    {
+        int limit=funArt==null?12:Actions.Length;
+        var action=Actions[random.Next(limit)];
+        if(action.Mood==previous) action=Actions[random.Next(limit)];
+        previous=action.Mood;
+        if(action.Mood is Mood.Walk or Mood.Run)StartWalk(false,action.Mood==Mood.Run);
+        else Change(action.Mood,action.Ms);
     }
 
     private void Tick()
     {
-        var now = DateTime.UtcNow;
-        if (now >= speechUntil && balloon.Visibility == Visibility.Visible && !pressed)
+        var now=DateTime.UtcNow;
+        double stamp=Now,dt=Math.Clamp(stamp-prevTick,.001,.045);prevTick=stamp;
+        if(now>=speechUntil && balloon.Visibility==Visibility.Visible && !pressed)
         {
-            balloon.Visibility = Visibility.Hidden;
-            speech.Text = "";
-            PositionBubble(Top + Height);
+            balloon.Visibility=Visibility.Hidden; speech.Text=""; phoneSpeech=false;
+            PositionBubble(Top+Height);
         }
-        if (frames.Length == 0) return;
-        if (!pressed)
+        if (frames.Length==0 || uiBusy)return;
+        if(!pressed && touch!=Touch.Normal && stamp>modeUntil)ResetTouch();
+        if(dragging)
         {
-            if (mood == Mood.Walk)
+            double dx=(Left-sampledX)/factor,dy=(Top-sampledY)/factor;
+            // Impulses follow the pointer. A damped pendulum keeps swinging after it stops.
+            spin+=Math.Clamp(dx*1.95,-96,96);
+            stretch=Math.Clamp(stretch+dy*.0016,-.07,.07);
+            peak=Math.Min(1,peak+(Math.Abs(dx)+Math.Abs(dy))*.012);
+            sampledX=Left; sampledY=Top;
+        }
+        spin+=(-swing*100-spin*9)*dt;
+        swing=Math.Clamp(swing+spin*dt,-27,27);
+        stretch*=Math.Exp(-dt*11);
+        peak*=Math.Exp(-dt*3.8);
+
+        if(!pressed && !menuOpen)
+        {
+            if(mood==Mood.Fall)
             {
-                double distance = targetX - Left;
-                double speed = (angryExit ? 5.5 : 3) * factor;
-                Left += Math.Sign(distance) * Math.Min(Math.Abs(distance), speed);
-                if (Math.Abs(targetX - Left) < 1) { angryExit = false; Change(Mood.Idle, 0); }
-            }
-            else if (now >= until)
-            {
-                if (angryExit) StartWalk(true);
-                else Change(Mood.Idle, 0);
-            }
-            else if (auto && mood == Mood.Idle && now >= nextActivity)
-            {
-                switch (random.Next(10))
+                bool landed=flight.Step(dt,factor);
+                var area=SystemParameters.WorkArea;
+                Left=Math.Clamp(dropX+flight.Sway,area.Left,Math.Max(area.Left,area.Right-Width));
+                Top=Math.Max(area.Top,Floor-flight.HeightLeft);
+                if(landed)
                 {
-                    case 0: Change(Mood.Dog, 4500); break;
-                    case 1: Change(Mood.Pet, 5000); break;
-                    case 2: Change(Mood.Sit, 6500); break;
-                    case 3: Change(Mood.Sleep, 8000); break;
-                    case 4: Change(Mood.Kiss, 1800, "♡"); break;
-                    case 5: Change(Mood.Laugh, 1500); break;
-                    default: StartWalk(false); break;
+                    retiringLeaf=flight.Opening>.1;
+                    Top=Floor;
+                    Change(Mood.Land,580);
                 }
+            }
+            else if(mood is Mood.Walk or Mood.Run)
+            {
+                double left=targetX-Left;
+                double vmax=(mood==Mood.Run ? 235 : 90)*factor;
+                double speed=Math.Min(vmax,Math.Sqrt(2*850*factor*Math.Abs(left)));
+                walkSpeed=Math.Min(speed,walkSpeed+870*factor*dt);
+                Left+=Math.Sign(left)*Math.Min(Math.Abs(left),walkSpeed*dt);
+                if(Math.Abs(targetX-Left)<.6){Left=targetX;Change(Mood.Idle,0);}
+            }
+            else if(mood==Mood.Cuddle && stamp>=petUntil)Change(Mood.Smile,1000);
+            else if(now>=until)
+            {
+                if(mood==Mood.Land)retiringLeaf=false;
+                if(angryExit)StartWalk(true);
+                else Change(Mood.Idle,0);
+            }
+            else if(auto && touch==Touch.Normal && mood==Mood.Idle && now>=nextActivity && !phoneSpeech)NextActivity();
+            if(!Airborne && pending is { } msg)
+            {
+                pending=null;
+                ReceiveMessage(msg.Text,msg.Mood);
             }
         }
         RenderFrame();
     }
 
-    internal static int Frame(Mood state, int tick) => state switch
+    private static double Hop(double x) => x<=0 || x>=1 ? 0 : 4*x*(1-x);
+
+    private void RenderFrame()
     {
-        Mood.Idle => 0, Mood.Walk => tick % 2 == 0 ? 1 : 2, Mood.Smile => 3,
-        Mood.Grumpy => 4, Mood.Laugh => tick % 2 == 0 ? 5 : 3,
-        Mood.Sit => 6, Mood.Sleep => 7, Mood.Drag => 8,
-        Mood.Kiss => 9, Mood.Dog => 10, Mood.Pet => 11, _ => 0
-    };
+        if(frames.Length==0)return;
+        var now=DateTime.UtcNow;
+        double t=Math.Max(0,(now-entered).TotalSeconds);
+        double remaining=(until-now).TotalSeconds, at=Now;
+        int frame=Clips.Frame(mood,t,remaining,flight.Opening>.25);
+        double roll=0,bob=0,dx=0,scale=1+.007*Math.Sin(3*t),sx=1;
+        sprite.RenderTransformOrigin=Airborne && mood!=Mood.Land ? new Point(.5,.22) : new Point(.5,.97);
+        fx.Opening=0;fx.Tilt=0;fx.Petting=false;fx.Blush=0;fx.Throw=-1;fx.Pulse=0;
+        switch(mood)
+        {
+            case Mood.Drag:
+                roll=swing+Math.Sin(t*4.7)*2.1;
+                bob=-2+2*Math.Sin(t*5.8);
+                scale=1-stretch; sx=1+stretch*.55;
+                if(peak>.25)frame=Math.Abs(swing)>7?33:32;
+                if(frame==33)facing=swing>=0?-1:1;
+                else facing=1;
+                break;
+            case Mood.Fall:
+                fx.Opening=flight.Opening;
+                fx.Tilt=-5.5*Math.Cos(flight.Age*2.4)*flight.Opening;
+                roll=swing+fx.Tilt*.7;
+                bob=flight.Leaf?Math.Sin(t*4.8)*2:0;
+                break;
+            case Mood.Land:
+                fx.Opening=retiringLeaf ? Math.Clamp(1-t/.18,0,1):0;
+                scale=1-.11*Hop(t/.19)+.04*Hop((t-.19)/.17);
+                sx=1+.08*Hop(t/.21); break;
+            case Mood.Walk: bob=-2.2*Math.Abs(Math.Sin(t*Math.PI/.312)); break;
+            case Mood.Run: bob=-4*Math.Abs(Math.Sin(t*Math.PI/.216)); break;
+            case Mood.Watch:
+                if(at-lastGaze>.24 && IsVisible)
+                {
+                    var pt=PointFromScreen(new Point(WinForms.Cursor.Position.X,WinForms.Cursor.Position.Y));
+                    if(Math.Abs(pt.X-Width/2)>35)facing=pt.X<Width*.5?-1:1;
+                    lastGaze=at;
+                }
+                roll=facing*2.4*Math.Sin(Math.Min(1,t/2.3)*Math.PI);
+                break;
+            case Mood.Jump: bob=-38*Hop((t-.16)/.41); break;
+            case Mood.Rope: bob=-30*Hop((t%.636-.219)/.31); break;
+            case Mood.Dance:
+                roll=5.1*Math.Sin(t*Math.PI/.41);
+                dx=7.2*Math.Sin(t*Math.PI/.82);
+                bob=-6*Math.Abs(Math.Sin(t*Math.PI/.41)); break;
+            case Mood.Sleep: scale=1+Math.Sin(t*2.1)*.019;break;
+            case Mood.Laugh:
+                bob=-5*Math.Abs(Math.Sin(t*10));
+                scale=1+Math.Sin(t*20)*.022;roll=2*Math.Sin(t*5);
+                if(kisses>=5)fx.Pulse=Math.Clamp(2.2-t,0,1);
+                break;
+            case Mood.Bashful:
+                roll=3.4*Math.Sin(t*4);
+                if(frame==18 && mainArt!=null)fx.Blush=Math.Min(1,t*7);
+                break;
+            case Mood.Cuddle:
+                fx.Petting=true;fx.Stroke=(at-strokeStart)*5.5;
+                roll=Math.Sin(fx.Stroke)*2.4;
+                scale=.99-.018*Math.Cos(2*fx.Stroke);
+                if(at-lastPop>.64){fx.Pop(174,124,at);lastPop=at;}
+                break;
+            case Mood.Kiss:
+                if(frame==23 && at-lastPop>1.2){fx.Pop(183,142,at);lastPop=at;}
+                break;
+            case Mood.Grumpy: dx=t<.5 ? 3*Math.Sin(t*44)*(1-t*2):0; break;
+            case Mood.Dog: roll=t>1.35 ? 2.4*Math.Sin(3.5*t):0; break;
+            case Mood.Doll: roll=Math.Sin(5*t)*1.8; break;
+            case Mood.Fetch:
+                if(t>=1.07 && t<=2.265)fx.Throw=(t-1.07)/1.195;
+                break;
+            case Mood.Offer: sx=1+.022*Hop((t-.7)/1.8);break;
+            case Mood.Candy:
+                if(t>=1.66 && t<3.58)
+                {
+                    double loop=(t-1.66)%.64;
+                    bob=-44*Hop((loop-.16)/.48);
+                    if(loop<.16){scale=1-.08*Hop(loop/.16);sx=1+.07*Hop(loop/.16);}
+                    roll=3*Math.Sin((t-1.66)*Math.PI/.64);
+                }
+                fx.Pulse=Math.Clamp((t-1.01)*3,0,1)*Math.Clamp(4.55-t,0,1);
+                if(t>1 && at-lastPop>.48 && t<4.2){fx.Pop(random.Next(70,174),135,at,2);lastPop=at;}
+                break;
+        }
+        if(frame!=shownFrame){sprite.Source=frames[frame];shownFrame=frame;}
+        spriteScale.ScaleX=facing*sx; spriteScale.ScaleY=scale;
+        tilt.Angle=roll; offset.X=dx*factor;offset.Y=bob*factor;
+        fx.Advance(at);
+        clock.Interval=TimeSpan.FromMilliseconds(mood==Mood.Idle && at-lastPop>1.2 && !pressed ? 48:16);
+    }
+
 
     internal static bool TestMoodFrames()
     {
-        return Enum.GetValues<Mood>().All(m => Enumerable.Range(0, 12).All(t => Frame(m, t) >= 0 && Frame(m, t) < 12))
-            && Frame(Mood.Grumpy, 0) == 4 && Frame(Mood.Dog, 0) == 10 && Frame(Mood.Walk, 0) != Frame(Mood.Walk, 1);
+        var found=new HashSet<int>();
+        foreach(var m in Enum.GetValues<Mood>())
+        {
+            for(int i=0;i<850;i++)
+            {
+                int frame=Clips.Frame(m,i*.01,8.5-i*.01);
+                if(frame<0||frame>=96||Clips.Fallback(Clips.Basic(frame)) is <0 or >=12) return false;
+                found.Add(frame);
+            }
+        }
+        if(found.Count!=96)throw new InvalidDataException("Unreachable sprite indices: "+string.Join(",",Enumerable.Range(0,96).Except(found)));
+        var f=new Flight();
+        f.Begin(610,1);
+        for(int i=0;i<60;i++)f.Step(1.0/60,1);
+        if(f.HeightLeft<380 || !f.Leaf || f.Opening<.95 || Math.Abs(f.Sway)<1)return false;
+        for(int i=0;i<500;i++)f.Step(1.0/60,1);
+        if(f.HeightLeft>0)return false;
+        f.Begin(40,1);
+        for(int i=0;i<30;i++)f.Step(1.0/60,1);
+        return !f.Leaf && f.Opening==0 && f.HeightLeft==0;
     }
 
     internal static bool TestDesktop()
     {
-        var window = new MascotWindow();
-        var blank = BitmapSource.Create(1448, 1086, 96, 96, PixelFormats.Bgra32, null, new byte[1448 * 1086 * 4], 1448 * 4);
-        window.frames = Enumerable.Range(0, 12).Select(i => ExtractPose(blank, i)).ToArray();
-        if (window.frames.Any(p => p.Width < 1 || p.Height < 1)) return false;
-        window.HandleClick();
-        if (window.mood != Mood.Smile) return false;
-        for (int i = 1; i < 5; i++) window.HandleClick();
-        if (window.mood != Mood.Grumpy || !window.speech.Text.Contains('@')) return false;
-        for (int i = 5; i < 8; i++) window.HandleClick();
-        if (!window.angryExit) return false;
-        window.ReceiveMessage(new string('x', 240), "dog");
-        if (window.mood != Mood.Dog || window.Height <= 252 || window.angryExit) return false;
-        window.Close();
-        return MakeQr("http://127.0.0.1:12345/#key=test").PixelWidth > 0;
+        void Require(bool ok,string label)
+        {
+            if(!ok)throw new InvalidOperationException(label);
+        }
+        var w=new MascotWindow();
+        var basic=BitmapSource.Create(1448,1086,96,96,PixelFormats.Bgra32,null,new byte[1448*1086*4],1448*4);
+        var large=BitmapSource.Create(1086,1448,96,96,PixelFormats.Bgra32,null,new byte[1086*1448*4],1086*4);
+        w.Use(basic); w.RefreshArt();
+        Require(w.classic?.Length==12 && w.frames.Length==96,"legacy");
+        w.mainArt=Atlas.Slice(large,1);
+        w.funArt=Atlas.Slice(large,2);
+        w.RefreshArt();
+        Require(w.frames.All(f=>f.Width==240 && f.Height==190),"render alignment");
+        var folder=Path.Combine(Path.GetTempPath(),"eduarda-tests-"+Guid.NewGuid().ToString("N"));
+        var first=Album.Keep(large,1,null,folder);
+        var second=Album.Keep(large,1,null,folder);
+        Require(first!=second && File.Exists(first) && File.Exists(second),"keep originals");
+        var full=Album.Export(w.frames,folder);
+        using(var file=File.OpenRead(full))
+        {
+            var sheet=Atlas.Read(file);
+            Require(Atlas.Identify(sheet)==96 && Atlas.Slice(sheet,96).Length==96,"album roundtrip");
+        }
+        File.Delete(first); File.Delete(second); File.Delete(full); Directory.Delete(folder);
+        foreach(var m in Enum.GetValues<Mood>())w.Change(m,1900);
+        w.Change(Mood.Idle,0);
+        Require(w.balloon.Visibility==Visibility.Hidden,"automatic dialogue");
+        w.HandleClick();w.HandleClick();w.HandleClick();w.HandleClick();
+        Require(w.speech.Text=="" && w.mood==Mood.Grumpy,"silent reactions");
+        w.HandleClick();
+        Require(w.speech.Text.Contains('@') && !w.speech.Text.Any(char.IsLetter),"censored click");
+        for(int i=0;i<3;i++)w.HandleClick();
+        Require(w.angryExit,"angry exit");
+        w.ReceiveMessage("","wave");
+        Require(w.speech.Text=="" && w.balloon.Visibility==Visibility.Hidden,"no accidental empty message");
+        w.SelectTouch(Touch.Kisses);
+        for(int i=0;i<2;i++)w.GiveKiss(120,142);
+        Require(w.mood==Mood.Bashful,"blush");
+        w.GiveKiss(120,142);w.GiveKiss(120,142);
+        Require(w.mood==Mood.Laugh && w.clicks.Count==0,"happy kisses");
+        w.SelectTouch(Touch.Strokes);w.RenderFrame();
+        Require(w.fx.Petting && w.mood==Mood.Cuddle,"hand");
+        w.Play(Mood.Candy,4700);
+        Require(w.mood==Mood.Candy && w.touch==Touch.Normal,"candy");
+        w.Top=w.Floor-355;w.BeginDrop();
+        w.ReceiveMessage("🐾","dog");
+        Require(w.mood==Mood.Fall && w.pending!=null && w.flight.Leaf,"message during flight");
+        w.flight.Step(.35,1);w.RenderFrame();
+        Require(w.fx.Opening>.9,"leaf opening");
+        w.Change(Mood.Idle,0);w.Tick();
+        Require(w.speech.Text=="🐾" && w.mood==Mood.Dog,"queued message");
+        w.ReceiveMessage(new string('x',240),"dog");
+        Require(w.Height>252 && w.mood==Mood.Dog && !w.angryExit,"phone speech");
+        w.Close();
+        return MakeQr("http://127.0.0.1:12345/#key=test").PixelWidth>0;
     }
 
-    private void RenderFrame()
-    {
-        if (frames.Length == 0) return;
-        double seconds = (DateTime.UtcNow - entered).TotalSeconds;
-        int index = Frame(mood, (int)(seconds * 6.5));
-        if (mood == Mood.Dog && seconds < 1.15) index = 11;
-        if (index != shownFrame) { sprite.Source = frames[index]; shownFrame = index; }
-        double sy = mood switch
-        {
-            Mood.Walk => 1 + Math.Sin(seconds * 18) * .015,
-            Mood.Laugh => 1 + Math.Sin(seconds * 16) * .025,
-            Mood.Sleep => 1 + Math.Sin(seconds * 2.4) * .018,
-            Mood.Dog or Mood.Pet => 1 + Math.Sin(seconds * 3) * .012,
-            _ => 1 + Math.Sin(seconds * 3) * .008
-        };
-        spriteScale.ScaleX = facing;
-        spriteScale.ScaleY = sy;
-    }
 
     private void ConnectPhone()
     {
@@ -519,11 +857,22 @@ internal sealed class MascotWindow : Window
         return qr;
     }
 
-    private void ReceiveMessage(string text, string reaction)
+    private void ReceiveMessage(string text,string reaction)
     {
-        var next = reaction switch { "laugh" => Mood.Laugh, "angry" => Mood.Grumpy, "kiss" => Mood.Kiss,
-            "dog" => Mood.Dog, "pet" => Mood.Pet, "sleep" => Mood.Sleep, _ => Mood.Smile };
-        angryExit = false;
-        Change(next, Math.Clamp(4500 + text.Length * 70, 8000, 21500), text.Length == 0 ? "♡" : text);
+        if(Airborne || pressed) {pending=(text,reaction); return;}
+        ResetTouch();
+        var (next,ms)=reaction switch
+        {
+            "laugh"=>(Mood.Laugh,2550),"angry"=>(Mood.Grumpy,3200),"kiss"=>(Mood.Kiss,2350),
+            "dog"=>(Mood.Dog,7700),"pet"=>(Mood.Pet,5600),"sleep"=>(Mood.Sleep,11300),
+            "wave"=>(Mood.Wave,2200),"watch"=>(Mood.Watch,4600),"dance"=>(Mood.Dance,4950),
+            "candy"=>(Mood.Candy,4740),"fetch"=>(Mood.Fetch,4890),"doll"=>(Mood.Doll,8040),
+            "rope"=>(Mood.Rope,5020),"flex"=>(Mood.Flex,3850),"offer"=>(Mood.Offer,3570),
+            "cola"=>(Mood.Cola,3310),"stroke"=>(Mood.Cuddle,2600),_=>(Mood.Smile,2300)
+        };
+        if(next==Mood.Cuddle){BeginStroke();petUntil=Now+2.5;}
+        else Change(next,ms);
+        if(!string.IsNullOrWhiteSpace(text))Bubble(text,Math.Clamp(4500+text.Length*70,8000,21500),true);
+        else if(!phoneSpeech){balloon.Visibility=Visibility.Hidden;speech.Text="";}
     }
 }

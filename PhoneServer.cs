@@ -143,7 +143,7 @@ internal sealed class PhoneServer : IDisposable
         string text = Read("message").Trim(), mood = Read("mood");
         if (text.Length > 240)
         { await Reply(stream, 400, "text/plain", "Maximo de 240 caracteres.", ct); return; }
-        if (!new[] { "smile", "laugh", "angry", "kiss", "dog", "pet", "sleep" }.Contains(mood))
+        if (!new[] { "smile", "laugh", "angry", "kiss", "dog", "pet", "sleep", "dance", "candy", "wave", "watch", "fetch", "rope", "flex", "cola", "offer", "doll", "stroke" }.Contains(mood))
         { await Reply(stream, 400, "text/plain", "Invalid reaction", ct); return; }
         if (DateTime.UtcNow - lastMessage < TimeSpan.FromMilliseconds(1000))
         { await Reply(stream, 429, "text/plain", "Espere um segundo.", ct); return; }
@@ -179,20 +179,25 @@ internal sealed class PhoneServer : IDisposable
 main{width:100%;max-width:420px;align-self:flex-start;background:var(--card);border:1px solid var(--edge);border-radius:25px;padding:25px;box-shadow:0 8px 30px #68224512}
 h1{font-size:27px;letter-spacing:-1px;margin:0 0 4px}.heart{font-size:40px;color:var(--pink);margin-bottom:10px}p{line-height:1.5;color:#805b6e;margin:0 0 24px}
 label{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;display:block;margin-bottom:8px}
-textarea{font:inherit;resize:vertical;width:100%;min-height:112px;border:1px solid var(--edge);background:white;border-radius:14px;padding:13px;color:var(--text)}textarea:focus{outline:2px solid #d28bad}
+textarea{font:inherit;resize:vertical;width:100%;min-height:80px;border:1px solid var(--edge);background:white;border-radius:14px;padding:13px;color:var(--text)}textarea:focus{outline:2px solid #d28bad}
 .reactions{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:0 0 22px}
-.reaction{font:inherit;font-size:14px;color:var(--text);background:#f9edf3;border:1px solid transparent;border-radius:12px;padding:11px 6px;cursor:pointer}
+.reaction{font:inherit;font-size:13px;color:var(--text);background:#f9edf3;border:1px solid transparent;border-radius:12px;padding:11px 6px;cursor:pointer}
 .reaction.active{border-color:#c36c98;background:#eed2e2;font-weight:700}.count{text-align:right;font-size:12px;color:#96748a;margin-bottom:18px}
-#send{font:inherit;font-weight:700;color:white;background:var(--pink);border:0;border-radius:14px;width:100%;padding:15px;cursor:pointer}#send:disabled{opacity:.55}
+#send{font:inherit;font-weight:700;color:white;background:var(--pink);border:0;border-radius:14px;width:100%;padding:15px;cursor:pointer;position:sticky;bottom:10px;box-shadow:0 4px 16px #7c325130}#send:disabled{opacity:.55}
 #status{font-size:13px;margin:14px 0 0;min-height:19px;text-align:center}small{display:block;text-align:center;font-size:12px;color:#907181;margin-top:15px}
 </style></head>
 <body><main><div class="heart" aria-hidden="true">♡</div><h1>Oi, Eduarda!</h1><p>Envia um recadinho pro Lucas.</p>
-<label for="message">Mensagem</label><textarea id="message" maxlength="240" placeholder="Escreve aqui..."></textarea><div class="count" id="count">0 / 240</div>
+<label for="message">Mensagem</label><textarea id="message" maxlength="240" placeholder="Escreva ou envie só a animação"></textarea><div class="count" id="count">0 / 240</div>
 <label>Expressão da bonequinha</label><div class="reactions" id="reactions">
 <button class="reaction active" data-mood="smile">😊 Sorriso</button><button class="reaction" data-mood="laugh">😂 Risada</button>
 <button class="reaction" data-mood="angry">😠 Brava</button><button class="reaction" data-mood="kiss">💋 Beijinho</button>
-<button class="reaction" data-mood="dog">🐶 Colo</button><button class="reaction" data-mood="pet">🐾 Sentar juntas</button>
-<button class="reaction" data-mood="sleep">💤 Soneca</button></div>
+<button class="reaction" data-mood="dog">🐶 Chanel no colo</button><button class="reaction" data-mood="pet">🐾 Carinho na Chanel</button>
+<button class="reaction" data-mood="sleep">💤 Soneca</button><button class="reaction" data-mood="wave">👋 Acenar</button>
+<button class="reaction" data-mood="stroke">🫳 Carinho</button><button class="reaction" data-mood="candy">🍬 Docinho</button>
+<button class="reaction" data-mood="dance">🎵 Dança</button><button class="reaction" data-mood="fetch">🎾 Bolinha</button>
+<button class="reaction" data-mood="watch">👀 Apontar</button><button class="reaction" data-mood="doll">🎀 Boneca</button>
+<button class="reaction" data-mood="rope">🪢 Corda</button><button class="reaction" data-mood="flex">💪 Muque</button>
+<button class="reaction" data-mood="cola">🥤 Coca Zero</button><button class="reaction" data-mood="offer">🤍 Monster</button></div>
 <button id="send">Enviar recado ♡</button><div id="status" role="status"></div><small>Use o Wi-Fi de casa. O recado vai direto para o PC.</small>
 </main><script>
 const q=new URLSearchParams(location.hash.slice(1)),key=q.get('key')||'',text=document.getElementById('message'),status=document.getElementById('status'),send=document.getElementById('send');let mood='smile';

@@ -1,37 +1,28 @@
-# Eduarda Mascote ♡
+# Eduarda Mascote • 2.0
 
-Um mascote de área de trabalho para Windows 10/11 (64 bits): janela transparente, pequena e sempre no topo. A cartela de poses fica no seu PC. A conexão para recados só é ligada quando você escolhe a opção no menu.
+[Baixar o ZIP de Windows x64](https://nightly.link/lucasdecmedina-ui/eduardamascote/workflows/windows/main/EduardaMascote-Windows.zip) ou acesse a aba **Actions** para baixar o artefato de uma execução bem-sucedida.
 
-## Instalar
-1. Abra **Actions** neste repositório, selecione o build mais recente que tenha concluído com sucesso e baixe o artefato **EduardaMascote-Windows**.
-2. Extraia o ZIP e abra `EduardaMascote.exe`. A versão é autocontida; não requer instalar .NET.
-3. Na primeira abertura, selecione a cartela de sprites PNG de **4 colunas × 3 linhas**. O mascote guarda uma cópia em `%LOCALAPPDATA%\EduardaMascote\Sprites.png`. A imagem pessoal não está no repositório público.
-4. Se o Windows pedir permissão para executar um programa novo não assinado, verifique primeiro que ele veio deste workflow/repositório.
+## Atualizar
+1. Feche a versão anterior pelo menu de contexto ou pelo ícone da bandeja.
+2. Extraia o ZIP em uma pasta nova e abra `EduardaMascote.exe`. A distribuição inclui o runtime do .NET e não tem assinatura digital.
+3. Arraste os **dois PNGs** na mascote ou use **Cartelas → Importar cartelas PNG** e selecione os dois de uma vez. Pode também colar cada imagem individualmente. Use o PNG transparente original com 1086 × 1448 pixels.
+4. O aplicativo identifica a ordem das duas cartelas. A primeira traz expressões, movimento e Chanel. A segunda traz as brincadeiras, as bebidas e o doce. Depois da importação, ele grava uma cartela de 96 quadros em **Documentos → eduarda → Cartelas**. Se já existir uma cartela com o mesmo nome, o programa cria uma cópia com sufixo. Use **Cartelas → Abrir pasta das cartelas** para encontrá-la.
 
-## Interações
-- Arraste pelo personagem com o mouse.
-- Clique uma vez para reagir; clique repetidamente para irritar, soltar palavrões censurados e sair andando.
-- Clique com o botão direito para escolher animações, ajustar tamanho, pausar os movimentos automáticos ou conectar/desconectar o celular.
-- As interações automáticas incluem caminhada, sono, risada, beijo, colo e tempo com a salsichinha.
-- O ícone na bandeja oferece acesso ao menu e a opção de fechar.
+O aplicativo também aceita a cartela única de 2880 × 1520 gerada pela versão 2.0. A primeira versão com 12 poses permanece compatível com animações reduzidas até a importação dos novos arquivos. As imagens pessoais ficam no computador. A seleção mais recente é lembrada em `%LOCALAPPDATA%\EduardaMascote`.
 
-## Recados do celular (mesma rede)
-1. No menu da mascote, escolha **Conectar celular (mesmo Wi-Fi)**.
-2. Escaneie o QR Code com o celular na mesma rede do computador ou abra o link privado completo.
-3. Escolha a reação e mande a mensagem. O recado aparece na mascote.
-4. Se precisar autorizar o Firewall do Windows, permita **somente redes privadas**. Não abra portas no roteador. O link contém uma chave aleatória e é trocado ao desconectar/reconectar. As mensagens não são enviadas para um serviço externo e não são armazenadas.
+## Brincar
+- Arraste pelo cabelo e solte. Uma queda de pelo menos 86 unidades de tela no tamanho normal abre a folha. Você pode pegar a mascote novamente durante o voo.
+- O botão direito mostra **Beijinho**, **Carinho** e **Dar docinho**. Selecionar Beijinho já dá o primeiro beijo. Clique de novo para dar mais. No terceiro, ela fica tímida. No quinto, ri. Em Carinho, mantenha o botão esquerdo pressionado para continuar. Esc, o menu ou 7 segundos de inatividade restauram o clique normal.
+- No modo normal, cinco cliques em 3,2 segundos mostram símbolos de palavrão. Oito fazem a Eduarda sair correndo. Não há frases automáticas. Os balões mostram apenas os símbolos e os recados recebidos.
+- Nos menus **Chanel** e **Brincadeiras** estão a bolinha, a boneca, a dança, o muque, a corda e as bebidas. Ao apontar, a mascote considera somente a direção do cursor. Não há leitura nem captura da tela.
+- Em **Preferências**, mude o tamanho ou pause as ações espontâneas. A área de movimento é a do monitor principal.
 
-O painel local usa HTTP na rede local, não internet. Não envie senhas ou dados sensíveis por ele. Mensagens via rede móvel/outra rede precisam de um backend separado, não configurado nesta versão.
+## Celular
+Em **Conectar celular (mesmo Wi-Fi)**, leia o QR Code ou abra o link no celular. Uma mensagem vazia executa só a reação. Quem tiver o link poderá enviar recados até você desconectar. A conexão usa HTTP na rede local, sem servidor externo. Use uma rede de confiança. Permita apenas redes privadas no Firewall. Não abra portas no roteador.
 
-## Testes
-
-O fluxo do Windows valida as 12 poses com uma cartela sintética, os cliques repetidos, o balão de recado longo e a geração do QR Code. Um cliente HTTP local verifica o recebimento de um recado com emoji e a rejeição de chave, tamanho e expressão inválidos. O pareamento entre dispositivos físicos depende do Wi-Fi e do firewall da casa.
-
-## Desenvolvimento
+## Compilar e validar
 ```powershell
-dotnet run --project EduardaMascote.csproj
 dotnet publish EduardaMascote.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o dist
 ```
 
-## Limitações
-Os movimentos usam a cartela de doze poses com troca de quadros e movimento procedural. Não há automação de tarefas do computador. A versão inicial usa a área útil do monitor principal.
+O fluxo de compilação executa o programa com `--self-test`. As verificações usam imagens sintéticas para testar recortes e exportação, simulam cliques e queda, conferem as sequências de quadros e validam o canal de recados em loopback. Um teste no PC real continua útil para avaliar o ritmo e o tamanho dos movimentos.
