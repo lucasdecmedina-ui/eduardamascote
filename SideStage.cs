@@ -192,9 +192,9 @@ internal sealed class SideStage : FrameworkElement
             Px.Box(d,Edge,-31,-136,60,54);Px.Box(d,"89bd60",-28,-133,53,47);
             Px.Box(d,"b2d971",-27,-131,41,24);Px.Box(d,"577c54",18,-125,7,36);
             Px.Path(d,"363646","M-30,-128 L-32,-143 -20,-137 -15,-146 -2,-137 12,-144 23,-139 27,-126 16,-128 9,-123 -2,-128 -19,-122 Z");
-            foreach(int x in new[]{-20,4})
+            foreach(int eye in new[]{-20,4})
             {
-                Px.Disc(d,"3b3543",x,-112,9);Px.Disc(d,"f3e8b7",x,-112,7);Px.Disc(d,"332439",x-3,-111,3);
+                Px.Disc(d,"3b3543",eye,-112,9);Px.Disc(d,"f3e8b7",eye,-112,7);Px.Disc(d,"332439",eye-3,-111,3);
             }
             Px.Box(d,"312439",-21,-99,27,10);Px.Box(d,"ffeabe",-18,-99,6,5);Px.Box(d,"ffeabe",-5,-94,6,5);
             d.Pop();d.Pop();
