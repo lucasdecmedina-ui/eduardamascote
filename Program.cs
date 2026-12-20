@@ -48,7 +48,7 @@ internal sealed class MascotWindow : Window
     private readonly Music spotify = new();
     private readonly Wardrobe closet = new();
     private Shake shaking = new();
-    private double cooldown, lastClickTime=-10, nextRescue, nextCry;
+    private double cooldown, lastClickTime=-10, lastIrritation=-10, nextRescue, nextCry;
     private bool rude, sick, musicDance, rescueEnabled=true;
     private bool DanceAllowed => spotify.Enabled && spotify.Playing && auto && funArt!=null && touch==Touch.Normal;
     private readonly Grid root = new();
@@ -337,6 +337,8 @@ internal sealed class MascotWindow : Window
 
     private int Use(BitmapSource sheet)
     {
+        if(Extras.IsEmbeddedArt(sheet))
+            throw new InvalidDataException("Essa cartela já vem na versão 3.0. Para recuperar as poses da 2.0, selecione Eduarda-96.png ou os dois arquivos Movimentos e Brincadeiras.");
         int kind=Atlas.Identify(sheet);
         var contents=Atlas.Slice(sheet,kind);
         switch(kind)
@@ -378,13 +380,14 @@ internal sealed class MascotWindow : Window
 
     private void ImportPaths(string[] paths)
     {
-        bool imported=false;
-        foreach(var file in paths.Where(x=>x.EndsWith(".png",StringComparison.OrdinalIgnoreCase)).Take(3))
+        bool imported=false,embedded=false;
+        foreach(var file in paths.Where(x=>x.EndsWith(".png",StringComparison.OrdinalIgnoreCase)).Take(5))
         {
             try
             {
                 using var stream=File.OpenRead(file);
                 var sheet=Atlas.Read(stream);
+                if(Extras.IsEmbeddedArt(sheet)){embedded=true;continue;}
                 int k=Use(sheet);
                 imported=true;
                 Album.Keep(sheet,k,file);
@@ -392,6 +395,7 @@ internal sealed class MascotWindow : Window
             catch(Exception ex){Error(ex);}
         }
         if(imported) FinishImport();
+        else if(embedded) Error(new InvalidDataException("Reações e Cotidiano já estão instaladas. Selecione Eduarda-96.png ou as cartelas Movimentos e Brincadeiras da versão 2.0."));
     }
 
     private void Paste()
@@ -480,7 +484,7 @@ internal sealed class MascotWindow : Window
     private void ResetTouch()
     {
         touch=Touch.Normal; modeUntil=0; holdingPet=false; petUntil=0; kisses=0;
-        clicks.Clear(); cooldown=0;rude=false; angryExit=false;sprite.Cursor=Cursors.Hand;
+        clicks.Clear(); cooldown=0;lastIrritation=-10;rude=false; angryExit=false;sprite.Cursor=Cursors.Hand;
         if(mood==Mood.Cuddle)Change(Mood.Idle,0);
     }
     private void SelectTouch(Touch selected)
@@ -524,6 +528,8 @@ internal sealed class MascotWindow : Window
         while(clicks.Count>0 && now-clicks.Peek()>TimeSpan.FromSeconds(3.2))clicks.Dequeue();
         int count=clicks.Count;
         if(stamp<cooldown)count=Math.Max(5,count);
+        else if(stamp-lastIrritation<3.2)count=Math.Max(3,count);
+        if(count>=3)lastIrritation=stamp;
         if(count>=5)cooldown=stamp+3.2;
         rude=count>=7;
         if(count>=8) {angryExit=true;Change(Mood.Grumpy,1030);}
@@ -847,6 +853,15 @@ internal sealed class MascotWindow : Window
             }
         }
         if(found.Count!=96)throw new InvalidDataException("Unreachable sprite indices: "+string.Join(",",Enumerable.Range(0,96).Except(found)));
+        var extra=new HashSet<int>();
+        foreach(var m in Enum.GetValues<Mood>())
+        for(int i=0;i<810;i++)
+        {
+            extra.Add(Extras.Pick(m,i*.01,0,false,false));
+            extra.Add(Extras.Pick(m,i*.01,0,true,true));
+        }
+        if(Enumerable.Range(96,96).Where(i=>i<120||i>=132).Except(extra).Any())
+            throw new InvalidDataException("Unreachable extra pose");
         var f=new Flight();
         f.Begin(610,1);
         for(int i=0;i<60;i++)f.Step(1.0/60,1);
@@ -901,6 +916,16 @@ internal sealed class MascotWindow : Window
         Require(w.mood==Mood.Grumpy && w.angryExit,"never smile on repeated clicks");
         w.StartWalk(true);w.HandleClick();
         Require(w.mood==Mood.Run,"escape immune to clicks");
+        w.Change(Mood.Idle,0);w.clicks.Clear();w.HandleClick();
+        Require(w.mood==Mood.Grumpy && w.speech.Text.Contains('@'),"no smile after escape");
+        w.ResetTouch();w.HandleClick();
+        Require(w.mood==Mood.Smile,"normal clicks recover");
+        foreach(var file in new[]{"Reacoes.png","Cotidiano.png"})
+        {
+            using var png=typeof(Extras).Assembly.GetManifestResourceStream(file)!;
+            Require(Extras.IsEmbeddedArt(Atlas.Read(png)),"guard against overwriting the base");
+        }
+        Require(!Extras.IsEmbeddedArt(large),"base remains importable");
         var motion=new Shake();
         for(int n=0;n<6;n++)motion.Sample(46*n,0,.09*n,1);
         Require(!motion.Dizzy,"normal drag");

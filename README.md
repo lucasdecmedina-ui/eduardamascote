@@ -1,28 +1,31 @@
-# Eduarda Mascote • 2.0
+# Eduarda 3.0 • Windows + Android
 
-[Baixar o ZIP de Windows x64](https://nightly.link/lucasdecmedina-ui/eduardamascote/workflows/windows/main/EduardaMascote-Windows.zip) ou acesse a aba **Actions** para baixar o artefato de uma execução bem-sucedida.
+### Atualização da 2.0
 
-## Atualizar
-1. Feche a versão anterior pelo menu de contexto ou pelo ícone da bandeja.
-2. Extraia o ZIP em uma pasta nova e abra `EduardaMascote.exe`. A distribuição inclui o runtime do .NET e não tem assinatura digital.
-3. Arraste os **dois PNGs** na mascote ou use **Cartelas → Importar cartelas PNG** e selecione os dois de uma vez. Pode também colar cada imagem individualmente. Use o PNG transparente original com 1086 × 1448 pixels.
-4. O aplicativo identifica a ordem das duas cartelas. A primeira traz expressões, movimento e Chanel. A segunda traz as brincadeiras, as bebidas e o doce. Depois da importação, ele grava uma cartela de 96 quadros em **Documentos → eduarda → Cartelas**. Se já existir uma cartela com o mesmo nome, o programa cria uma cópia com sufixo. Use **Cartelas → Abrir pasta das cartelas** para encontrá-la.
+1. Feche a Eduarda pelo botão direito ou pela bandeja do Windows. Mantenha a pasta antiga até conferir a nova versão.
+2. Baixe [Windows x64](https://nightly.link/lucasdecmedina-ui/eduardamascote/workflows/windows/main/EduardaMascote-Windows.zip), extraia o ZIP em uma pasta separada e abra `EduardaMascote.exe`. O aplicativo é portátil, inclui .NET 8 e não tem assinatura digital.
+3. A pasta `Cartelas` do ZIP vem com **Reacoes.png** e **Cotidiano.png**. As duas também estão dentro do executável. As cartelas da 2.0 continuam em `Documentos\eduarda\Cartelas`. A versão nova tenta copiar os PNGs salvos para a pasta ao lado do executável sem substituir nenhum arquivo. Se faltar a base, use **Cartelas → Importar cartelas PNG** e escolha a cartela consolidada Eduarda-96 ou os dois PNGs da versão anterior. O aplicativo reconhece os dois PNGs novos e impede que eles substituam os da versão 2.0.
+4. Baixe o [controle para Android](https://nightly.link/lucasdecmedina-ui/eduardamascote/workflows/windows/main/Eduarda-Android.zip), extraia o ZIP e instale o APK no celular. É uma compilação para teste pessoal, fora da Play Store. A chave de teste do ambiente de compilação pode mudar em outra versão. Se o Android avisar sobre assinatura incompatível, a reinstalação pode apagar os favoritos locais.
+5. Na mesma rede privada, clique na mascote com o botão direito e escolha **Conectar celular**. Abra o app e toque em **Ler QR Code**. Também dá para colar o link completo ou usar o painel no navegador. Refaça o pareamento após fechar o PC ou desconectar a sessão.
 
-O aplicativo também aceita a cartela única de 2880 × 1520 gerada pela versão 2.0. A primeira versão com 12 poses permanece compatível com animações reduzidas até a importação dos novos arquivos. As imagens pessoais ficam no computador. A seleção mais recente é lembrada em `%LOCALAPPDATA%\EduardaMascote`.
+### Painel
 
-## Brincar
-- Arraste pelo cabelo e solte. Uma queda de pelo menos 86 unidades de tela no tamanho normal abre a folha. Você pode pegar a mascote novamente durante o voo.
-- O botão direito mostra **Beijinho**, **Carinho** e **Dar docinho**. Selecionar Beijinho já dá o primeiro beijo. Clique de novo para dar mais. No terceiro, ela fica tímida. No quinto, ri. Em Carinho, mantenha o botão esquerdo pressionado para continuar. Esc, o menu ou 7 segundos de inatividade restauram o clique normal.
-- No modo normal, cinco cliques em 3,2 segundos mostram símbolos de palavrão. Oito fazem a Eduarda sair correndo. Não há frases automáticas. Os balões mostram apenas os símbolos e os recados recebidos.
-- Nos menus **Chanel** e **Brincadeiras** estão a bolinha, a boneca, a dança, o muque, a corda e as bebidas. Ao apontar, a mascote considera somente a direção do cursor. Não há leitura nem captura da tela.
-- Em **Preferências**, mude o tamanho ou pause as ações espontâneas. A área de movimento é a do monitor principal.
+- **Recados** envia uma mensagem opcional e uma reação. **Me responde** mostra a animação do WhatsApp. O programa não acessa conversas.
+- **Ações** dispara as cenas sem texto. O resgate da Chanel e o chorinho também aparecem de vez em quando com os movimentos automáticos ligados.
+- **Armário** exibe uma prévia do sprite do PC com roupa, cor, sapatos e acessórios. **Vestir no PC** aplica as escolhas e as salva em `Documentos\eduarda\visual.json`. Os seis favoritos ficam no celular. Há poses em que mãos, cabelo ou objetos escondem parte da roupa. A pose de óculos escuros tem seus próprios óculos.
+- **Preferências** permite mudar o tamanho, pausar movimentos automáticos, desativar o encontro com o zumbi, desligar a dança do Spotify ou restaurar o visual original. A dança usa o estado de reprodução informado pelo Spotify para Windows. Navegadores e reprodução em outro aparelho podem não aparecer como Spotify.
 
-## Celular
-Em **Conectar celular (mesmo Wi-Fi)**, leia o QR Code ou abra o link no celular. Uma mensagem vazia executa só a reação. Quem tiver o link poderá enviar recados até você desconectar. A conexão usa HTTP na rede local, sem servidor externo. Use uma rede de confiança. Permita apenas redes privadas no Firewall. Não abra portas no roteador.
+### Interações
 
-## Compilar e validar
-```powershell
-dotnet publish EduardaMascote.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o dist
-```
+- Arraste a mascote pelo mouse. Três mudanças rápidas de direção provocam tontura. A reação de arco-íris acontece só depois da aterrissagem. Quedas altas usam a folha de paraquedas.
+- No clique normal, cinco cliques rápidos mostram os símbolos de palavrão. No sétimo, ela faz um gesto rude. No oitavo, ela vai embora. O período de irritação só termina depois de uma pausa nos cliques.
+- **Beijinho** e **Carinho** usam contagens independentes do clique normal. Segure o botão para continuar o carinho ou clique mais vezes para dar beijos. Use **Voltar ao clique normal** para sair do modo.
+- As cenas acontecem na área útil do monitor principal. O programa usa a posição do ponteiro ao apontar, sem capturar a tela.
 
-O fluxo de compilação executa o programa com `--self-test`. As verificações usam imagens sintéticas para testar recortes e exportação, simulam cliques e queda, conferem as sequências de quadros e validam o canal de recados em loopback. Um teste no PC real continua útil para avaliar o ritmo e o tamanho dos movimentos.
+### Privacidade e distribuição
+
+As fotos originais não fazem parte deste projeto. O painel usa HTTP na rede local. Quem tiver o link privado pode ver a prévia da mascote e controlar as reações e roupas enquanto a sessão estiver aberta. Use o recurso só em uma rede de confiança, autorize apenas redes privadas no Firewall e não exponha a porta à internet. O app para Android usa o leitor do Google Play Services ou o link colado manualmente.
+
+### Desenvolvimento
+
+O fluxo da aba Actions produz os dois pacotes. Windows requer .NET 8 SDK. No Android, use JDK 17, SDK 35 e Gradle 8.9. Os testes do Windows incluem leitura das novas folhas, cenas, cliques, queda, renderização do provador, QR Code e validação de mensagens locais. A compilação Android confere a assinatura do APK e compara o HTML interno com o painel do PC.

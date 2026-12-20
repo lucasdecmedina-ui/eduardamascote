@@ -28,6 +28,23 @@ internal static class Extras
     private static readonly int[] AnchorA={107,293,472,635,810,990,106,267,425,599,776,960,98,266,447,625,806,984,97,267,452,626,810,988,92,266,446,634,813,995,92,266,446,634,813,995,90,272,447,617,798,993,96,257,434,625,809,993};
     private static readonly int[] AnchorB={103,282,466,646,827,1005,98,277,460,640,823,1005,99,277,463,646,829,1008,100,284,463,648,827,1005,104,286,463,644,830,1009,95,275,457,644,821,1001,101,280,462,646,819,1000,88,274,441,638,812,1001};
     internal static string Bundle=>Path.Combine(AppContext.BaseDirectory,"Cartelas");
+    private static readonly byte[][] Samples=new byte[2][];
+    private static byte[] Sample(BitmapSource image)
+    {
+        // Compare the same pixel strips even if the PNG was renamed or re-encoded.
+        var bgra=new FormatConvertedBitmap(image,PixelFormats.Pbgra32,null,0);
+        int stride=4*image.PixelWidth;
+        var bytes=new byte[stride*8];
+        for(int i=0;i<8;i++)
+            bgra.CopyPixels(new Int32Rect(0,80+i*180,image.PixelWidth,1),bytes,stride,i*stride);
+        return bytes;
+    }
+    internal static bool IsEmbeddedArt(BitmapSource image)
+    {
+        if(image.PixelWidth!=1086 || image.PixelHeight!=1448)return false;
+        var bytes=Sample(image);
+        return Samples.Any(s=>s!=null && s.SequenceEqual(bytes));
+    }
     internal static void Load()
     {
         for(int s=0;s<2;s++)
@@ -37,6 +54,7 @@ internal static class Extras
             using Stream data=typeof(Extras).Assembly.GetManifestResourceStream(name)??File.OpenRead(disk);
             var png=Atlas.Read(data);
             if(png.PixelWidth!=1086 || png.PixelHeight!=1448) throw new InvalidDataException(name);
+            Samples[s]=Sample(png);
             var boundaries=s==0?Y1:Y2;
             for(int i=0;i<48;i++)
             {
@@ -90,7 +108,7 @@ internal static class Extras
     internal static int Pick(Mood m,double t,int original,bool rude,bool dizzy)
     {
         if(m==Mood.Drag) return dizzy ? Phase(t,155,99,100,101,100):Phase(t,115,96,97,98,97);
-        if(m==Mood.Grumpy && rude)return t<.13 ? 116:t<.26?117:Phase(t-.26,280,117,118,118,117);
+        if(m==Mood.Grumpy && rude)return t>=.86 ? 119:t<.13 ? 116:t<.26?117:Phase(t-.26,280,117,118,118,117);
         if(m==Mood.Grumpy)return t<.14?114:t<.35?115:t<.63?116:108;
         return m switch
         {

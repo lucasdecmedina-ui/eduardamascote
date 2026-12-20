@@ -20,7 +20,7 @@ internal static class Album
     public static string[] Candidates()
     {
         var files = new[] { Path.Combine(AppContext.BaseDirectory,"Sprites.png"), Path.Combine(LegacyDir,"Sprites.png") }
-            .Concat(new[] {12,96,1,2}.SelectMany(k=> new[]{Path.Combine(AppContext.BaseDirectory,Name(k)),Path.Combine(Home,Name(k)),Path.Combine(Art,Name(k)),Selected(k)}));
+            .Concat(new[] {12,96,1,2}.SelectMany(k=> new[]{Path.Combine(Extras.Bundle,Name(k)),Path.Combine(AppContext.BaseDirectory,Name(k)),Path.Combine(Home,Name(k)),Path.Combine(Art,Name(k)),Selected(k)}));
         return files.Where(File.Exists).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
     }
     private static string Selected(int k)
