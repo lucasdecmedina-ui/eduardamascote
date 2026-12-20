@@ -772,7 +772,11 @@ internal sealed class MascotWindow : Window
         w.mainArt=Atlas.Slice(large,1);
         w.funArt=Atlas.Slice(large,2);
         w.RefreshArt();
-        Require(w.frames.All(f=>f.Width==240 && f.Height==190),"render alignment");
+        for (int index=0;index<w.frames.Length;index++)
+        {
+            var f=w.frames[index];
+            Require(f.Width==240 && f.Height==190,$"render alignment {index}: {f.Width} x {f.Height}");
+        }
         var folder=Path.Combine(Path.GetTempPath(),"eduarda-tests-"+Guid.NewGuid().ToString("N"));
         var first=Album.Keep(large,1,null,folder);
         var second=Album.Keep(large,1,null,folder);
