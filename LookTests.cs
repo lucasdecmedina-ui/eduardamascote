@@ -60,6 +60,16 @@ internal static class LookTests
             var look=new int[12];look[k]=v;
             if(Wardrobe.Preview(Extras.Base[0],look).Length<500)throw new Exception("empty preview");
         }
+        // In frame 14 the back foot is nearly vertical. Changing just the shoes
+        // must not dye the middle of the calf between the shoe and the knee.
+        var stride=(BitmapSource)Extras.Base[14];
+        wardrobe.Set(new[]{0,0,0,0,1,14,0,0,0,0,0,0},false);
+        var styled=(BitmapSource)wardrobe.Frame(stride,14);
+        byte[] before=new byte[80],after=new byte[80];
+        int shin=Poses.Map[14].Waist+17;
+        stride.CopyPixels(new Int32Rect(87,shin,5,4),before,20,0);
+        styled.CopyPixels(new Int32Rect(87,shin+32,5,4),after,20,0);
+        if(!before.SequenceEqual(after))throw new Exception("shoe clipped into shin");
         Sheet();
     }
 

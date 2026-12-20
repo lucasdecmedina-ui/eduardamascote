@@ -96,6 +96,85 @@ internal sealed class Wardrobe
     private static bool Seated(int i)=>i is 30 or 34 or (>=36 and <=44) or (>=54 and <=59)
         or (>=63 and <=65) or 93 or 107 or (>=144 and <=149) or (>=168 and <=173) or 186 or 187;
 
+    // A swinging foot can be almost vertical. Measure the cuff and sole
+    // in each shoe's own coordinates, instead of across the whole leg.
+    private readonly record struct Foot(int X,int Y,double Cos,double Sin,int Width,int Height)
+    {
+        public (double Distance,int Depth,int Across) Locate(int x,int y)
+        {
+            double u=(x-X)*Cos+(y-Y)*Sin,v=(y-Y)*Cos-(x-X)*Sin;
+            var depth=v+Height;
+            double cross=Math.Abs(u)/(depth<0?Width*.76:Width);
+            if(cross>1 || depth>2*Height+1 || depth< -25)return (1000,-99,0);
+            if(depth>=0 && cross*cross+v*v/(Height*Height)>1.35)return (1000,-99,0);
+            return (cross*cross+v*v/(Height*Height),(int)Math.Round(depth),(int)Math.Round(u));
+        }
+    }
+    private static (Foot L,Foot R) Shoes(int i)=>i switch
+    {
+        6 => (new Foot(-5,41,1.000,0.000,16,10),new Foot(19,41,1.000,0.000,16,10)),
+        7 => (new Foot(-21,40,0.985,0.174,16,10),new Foot(14,30,0.829,-0.559,16,10)),
+        8 => (new Foot(-28,29,0.342,0.940,16,10),new Foot(20,36,0.921,-0.391,16,10)),
+        9 => (new Foot(-11,41,1.000,0.000,16,10),new Foot(11,40,1.000,0.000,16,10)),
+        10 => (new Foot(-32,27,0.242,0.970,16,10),new Foot(11,40,1.000,0.000,16,10)),
+        11 => (new Foot(-17,31,0.574,0.819,16,10),new Foot(7,40,1.000,0.000,16,10)),
+        12 => (new Foot(-26,42,0.906,0.423,16,10),new Foot(1,43,0.970,0.242,16,10)),
+        13 => (new Foot(-30,40,0.799,0.602,16,10),new Foot(8,29,0.978,0.208,16,10)),
+        14 => (new Foot(-54,24,0.358,0.934,16,10),new Foot(17,30,0.978,0.208,16,10)),
+        15 => (new Foot(-29,40,0.940,0.342,16,10),new Foot(5,28,0.906,0.423,16,10)),
+        16 => (new Foot(-38,33,0.438,0.899,16,10),new Foot(30,34,1.000,0.000,16,10)),
+        17 => (new Foot(-16,44,0.974,0.225,16,10),new Foot(11,20,0.669,0.743,16,10)),
+        30 => (new Foot(-15,32,1.000,0.000,16,10),new Foot(11,30,1.000,0.000,16,10)),
+        31 => (new Foot(-25,27,0.454,0.891,16,10),new Foot(15,24,1.000,0.000,16,10)),
+        32 => (new Foot(-18,18,0.469,0.883,16,10),new Foot(4,19,1.000,0.000,16,10)),
+        33 => (new Foot(18,20,0.777,-0.629,16,10),new Foot(46,16,0.407,-0.914,16,10)),
+        34 => (new Foot(-20,21,1.000,0.000,16,10),new Foot(27,21,1.000,0.000,16,10)),
+        36 => (new Foot(19,12,0.191,0.982,16,10),new Foot(43,11,0.309,0.951,16,10)),
+        37 => (new Foot(-5,20,1.000,0.000,10,9),new Foot(15,20,1.000,0.000,10,9)),
+        38 => (new Foot(6,20,1.000,0.000,16,10),new Foot(32,12,0.259,0.966,16,10)),
+        39 => (new Foot(12,16,0.174,0.985,16,10),new Foot(33,13,0.309,0.951,16,10)),
+        40 => (new Foot(9,21,1.000,0.000,10,9),new Foot(29,17,0.391,0.921,10,9)),
+        43 => (new Foot(-18,23,1.000,0.000,16,10),new Foot(9,22,1.000,0.000,16,10)),
+        44 => (new Foot(-2,25,1.000,0.000,16,10),new Foot(33,24,1.000,0.000,16,10)),
+        54 => (new Foot(4,22,1.000,0.000,10,9),new Foot(24,22,1.000,0.000,10,9)),
+        55 => (new Foot(-6,22,1.000,0.000,10,9),new Foot(17,22,1.000,0.000,10,9)),
+        56 => (new Foot(-7,22,1.000,0.000,10,9),new Foot(12,22,1.000,0.000,10,9)),
+        57 => (new Foot(2,20,1.000,0.000,10,9),new Foot(24,20,1.000,0.000,10,9)),
+        58 => (new Foot(2,22,1.000,0.000,10,9),new Foot(23,22,1.000,0.000,10,9)),
+        59 => (new Foot(5,22,1.000,0.000,10,9),new Foot(28,22,1.000,0.000,10,9)),
+        61 => (new Foot(-28,34,0.993,0.122,16,10),new Foot(18,34,0.998,-0.070,16,10)),
+        62 => (new Foot(-37,34,0.995,0.105,16,10),new Foot(21,33,1.000,0.000,16,10)),
+        63 => (new Foot(-6,30,1.000,0.000,16,10),new Foot(23,30,1.000,0.000,16,10)),
+        70 => (new Foot(-9,35,0.985,0.174,16,10),new Foot(10,37,0.985,0.174,16,10)),
+        74 => (new Foot(-7,36,1.000,0.000,16,10),new Foot(37,25,0.743,-0.669,16,10)),
+        76 => (new Foot(-6,39,1.000,0.000,16,10),new Foot(40,12,0.423,-0.906,16,10)),
+        77 => (new Foot(-36,12,0.259,0.966,16,10),new Foot(-6,41,1.000,0.000,16,10)),
+        93 => (new Foot(-12,22,1.000,0.000,16,10),new Foot(38,22,1.000,0.000,16,10)),
+        94 => (new Foot(-30,19,0.375,0.927,16,10),new Foot(-4,24,1.000,0.000,16,10)),
+        96 => (new Foot(-4,35,0.669,-0.743,16,10),new Foot(25,28,0.616,-0.788,16,10)),
+        97 => (new Foot(-13,34,0.914,-0.407,16,10),new Foot(22,24,0.743,-0.669,16,10)),
+        98 => (new Foot(-21,36,0.819,0.574,16,10),new Foot(39,11,0.669,-0.743,16,10)),
+        99 => (new Foot(-26,33,0.891,0.454,16,10),new Foot(6,33,0.990,0.139,16,10)),
+        100 => (new Foot(-28,32,0.940,0.342,16,10),new Foot(5,33,0.990,0.139,16,10)),
+        101 => (new Foot(-30,25,0.966,0.259,16,10),new Foot(4,26,0.988,0.156,16,10)),
+        115 => (new Foot(-23,48,1.000,0.000,16,10),new Foot(18,28,0.966,0.259,16,10)),
+        119 => (new Foot(-30,48,1.000,0.000,16,10),new Foot(19,48,1.000,0.000,16,10)),
+        144 => (new Foot(2,26,1.000,0.000,10,9),new Foot(32,26,1.000,0.000,10,9)),
+        145 => (new Foot(6,26,1.000,0.000,10,9),new Foot(26,26,1.000,0.000,10,9)),
+        146 => (new Foot(3,26,1.000,0.000,10,9),new Foot(36,26,1.000,0.000,10,9)),
+        147 => (new Foot(8,26,1.000,0.000,10,9),new Foot(38,26,1.000,0.000,10,9)),
+        148 => (new Foot(7,26,1.000,0.000,10,9),new Foot(29,26,1.000,0.000,10,9)),
+        149 => (new Foot(-1,26,1.000,0.000,10,9),new Foot(18,26,1.000,0.000,10,9)),
+        168 => (new Foot(2,18,1.000,0.000,10,9),new Foot(20,18,1.000,0.000,10,9)),
+        169 => (new Foot(6,18,1.000,0.000,10,9),new Foot(24,18,1.000,0.000,10,9)),
+        170 => (new Foot(4,18,1.000,0.000,10,9),new Foot(22,18,1.000,0.000,10,9)),
+        171 => (new Foot(2,18,1.000,0.000,10,9),new Foot(20,18,1.000,0.000,10,9)),
+        172 => (new Foot(1,18,1.000,0.000,10,9),new Foot(19,18,1.000,0.000,10,9)),
+        173 => (new Foot(5,18,1.000,0.000,10,9),new Foot(23,18,1.000,0.000,10,9)),
+        186 => (new Foot(-14,25,1.000,0.000,16,10),new Foot(30,25,1.000,0.000,16,10)),
+        _=>default
+    };
+
     private static BitmapSource Draw(ImageSource src,int i,int[] look)
     {
         var p=Poses.Map[i];
@@ -119,18 +198,27 @@ internal sealed class Wardrobe
         var pix=(byte[])original.Clone();
         bool fitted=i is not (30 or 31 or 32 or 33 or 34 or 41 or 43 or 44 or 63 or 64 or 65 or 93 or 94 or 96 or 97 or 98 or 101 or 103 or 104 or 105 or 106 or 107 or 115 or 188);
         bool folded=i is 37 or 40 or 41 or (>=54 and <=59) or 64 or 65 or 107 or (>=144 and <=149) or (>=168 and <=173) or 186 or 187;
-        bool upright=fitted && !sitting && !side && Math.Abs(p.ShoeL-p.ShoeR)<=2;
+        var pair=Shoes(i);
+        bool upright=pair.L.Width==0 && fitted && !sitting && !side && Math.Abs(p.ShoeL-p.ShoeR)<=2;
         int shift=i is >=12 and <=17 ? 11 : i is 30 or 44 or 63 or 64 or 104 or 105 or 106 or 119 ? 8:0;
         for(int py=Math.Max(p.EyeY+16,p.Waist-38);py<190;py++)
-        for(int px=56;px<=184;px++)
+        for(int px=50;px<=190;px++)
         {
             int k=(py*240+px)*4,x=px-120,y=py-p.Waist,m=Math.Abs(x);
             if(InFront(i,x,y))continue;
             int alpha=original[k+3],b=original[k],g=original[k+1],r=original[k+2];
             int seam=x<0?p.ShoeL:p.ShoeR,ankle=py-seam;
-            bool foot=ankle>=0 && y>=1 && (!folded || m<=18);
-            if(folded && i is 41 or 64 or 65 or 107 or 187)foot=false;
-            int radius=y<0?34:sitting?55:side?64:i is 74 or 76 or 77 or 115 or (>=96 and <=98) or 33?54:36;
+            int local=m-14;
+            if(pair.L.Width>0)
+            {
+                var left=pair.L.Locate(x,y);var right=pair.R.Locate(x,y);
+                var match=left.Distance<right.Distance?left:right;
+                ankle=match.Depth;
+                local=match.Across;
+            }
+            bool foot=ankle>=0 && y>=1 && i is not (41 or 64 or 65 or 107 or 187);
+            if(i is 144 or 145 or 146 or 147 or 148 && x>=0)foot=false;
+            int radius=y<0 ? 34 : (foot||side) ? 70 : sitting ? 55 : i is 74 or 76 or 77 or 115 or (>=96 and <=98) or 33 ? 54 : 36;
             if(Math.Abs(x-(y<0?shift:0))>radius)continue;
             // Original ink is retained along the outline and at the seams.
             // Brown hair, skin, coloured accessories and translucent fringes are excluded.
@@ -143,7 +231,7 @@ internal sealed class Wardrobe
             int drift=side?(int)(-y*.28):0;
             double cross=Math.Abs(x-drift);
             if(y>=0 && y<=hem)hem-=(int)(2.8*cross*cross/(width*width));
-            bool overlay=flare && y<=hem && cross<=width && !foot;
+            bool overlay=flare && y<=hem && cross<=width && (!foot||y<8);
             if(overlay)
             {
                 // A hand in front of a skirt must keep its border, including the
@@ -197,14 +285,13 @@ internal sealed class Wardrobe
                     if(!coat&&(look[9]!=3||!Motif(u,y,Heart)))continue;
                 }
             }
-            else if(foot)
+            else if(foot && !overlay)
             {
                 if(!feet)continue;
                 dye=shoes;f=Math.Clamp(.17+light/126.0,.27,1.16);
-                int local=Math.Abs(x)-14;
                 if(shoe<=5)
                 {
-                    if(ankle>11 && !folded || shoe==1&&light>125 || shoe==4&&ankle<6){dye=Cream;f=Math.Clamp(light/100.0,.46,1.0);}
+                    if(ankle>(pair.L.Width>0?15:11) && !folded || shoe==1&&light>125 || shoe==4&&ankle<6){dye=Cream;f=Math.Clamp(light/100.0,.46,1.0);}
                     if(shoe==0 && light>160){dye=Cream;f=.92;}
                     if(shoe==2&&ankle<4)dye=Black;
                     if(shoe==3&&ankle<8&&ankle%4==0)dye=Cream;
