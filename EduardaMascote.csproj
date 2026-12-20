@@ -9,4 +9,7 @@
     <AssemblyName>EduardaMascote</AssemblyName>
     <RootNamespace>EduardaMascote</RootNamespace>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="QRCoder" Version="1.7.0" />
+  </ItemGroup>
 </Project>

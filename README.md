@@ -1,6 +1,6 @@
 # Eduarda Mascote ♡
 
-Um mascote de área de trabalho para Windows 10/11 (64 bits): janela transparente, pequena e sempre no topo. Sem acesso a arquivos, microfone ou câmera; o aplicativo simplesmente mostra animações e recados.
+Um mascote de área de trabalho para Windows 10/11 (64 bits): janela transparente, pequena e sempre no topo. A cartela de poses fica no seu PC. A conexão para recados só é ligada quando você escolhe a opção no menu.
 
 ## Instalar
 1. Abra **Actions** neste repositório, selecione o build mais recente que tenha concluído com sucesso e baixe o artefato **EduardaMascote-Windows**.
@@ -17,11 +17,15 @@ Um mascote de área de trabalho para Windows 10/11 (64 bits): janela transparent
 
 ## Recados do celular (mesma rede)
 1. No menu da mascote, escolha **Conectar celular (mesmo Wi-Fi)**.
-2. Copie o link privado completo e abra pelo celular conectado à mesma rede Wi-Fi do computador.
+2. Escaneie o QR Code com o celular na mesma rede do computador ou abra o link privado completo.
 3. Escolha a reação e mande a mensagem. O recado aparece na mascote.
 4. Se precisar autorizar o Firewall do Windows, permita **somente redes privadas**. Não abra portas no roteador. O link contém uma chave aleatória e é trocado ao desconectar/reconectar. As mensagens não são enviadas para um serviço externo e não são armazenadas.
 
 O painel local usa HTTP na rede local, não internet. Não envie senhas ou dados sensíveis por ele. Mensagens via rede móvel/outra rede precisam de um backend separado, não configurado nesta versão.
+
+## Testes
+
+O fluxo do Windows valida as 12 poses com uma cartela sintética, os cliques repetidos, o balão de recado longo e a geração do QR Code. Um cliente HTTP local verifica o recebimento de um recado com emoji e a rejeição de chave, tamanho e expressão inválidos. O pareamento entre dispositivos físicos depende do Wi-Fi e do firewall da casa.
 
 ## Desenvolvimento
 ```powershell

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -57,6 +58,28 @@ internal sealed class PhoneServer : IDisposable
             (b[0] == 192 && b[1] == 168);
     }
 
+    internal static async Task<bool> TestAsync()
+    {
+        string received = "", pose = "";
+        using var server = new PhoneServer(IPAddress.Loopback, 0, (message, mood) => { received = message; pose = mood; });
+        using var http = new HttpClient(new HttpClientHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(8) };
+        var page = new Uri(server.Link);
+        if (!(await http.GetStringAsync(page)).Contains("Enviar recado")) return false;
+        var endpoint = new Uri(page, "/message");
+        async Task<int> Post(string secret, string text, string mood)
+        {
+            using var json = new StringContent(JsonSerializer.Serialize(new { key = secret, message = text, mood }), Encoding.UTF8, "application/json");
+            using var reply = await http.PostAsync(endpoint, json);
+            return (int)reply.StatusCode;
+        }
+        if (await Post("invalid", "teste", "dog") != 403) return false;
+        if (await Post(server.key, "teste", "unknown") != 400) return false;
+        if (await Post(server.key, new string('x', 241), "kiss") != 400) return false;
+        if (received != "") return false;
+        if (await Post(server.key, "Oi, amor! 🐾", "dog") != 200) return false;
+        return received == "Oi, amor! 🐾" && pose == "dog";
+    }
+
     private async Task Listen(CancellationToken ct)
     {
         while (!ct.IsCancellationRequested)
@@ -64,7 +87,7 @@ internal sealed class PhoneServer : IDisposable
             try
             {
                 using var client = await listener.AcceptTcpClientAsync(ct);
-                if (client.Client.RemoteEndPoint is not IPEndPoint peer || !IsPrivate(peer.Address)) continue;
+                if (client.Client.RemoteEndPoint is not IPEndPoint peer || (!IsPrivate(peer.Address) && !IPAddress.IsLoopback(peer.Address))) continue;
                 using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 timeout.CancelAfter(TimeSpan.FromSeconds(6));
                 await Handle(client.GetStream(), timeout.Token);
@@ -170,13 +193,13 @@ textarea{font:inherit;resize:vertical;width:100%;min-height:112px;border:1px sol
 <button class="reaction" data-mood="angry">😠 Brava</button><button class="reaction" data-mood="kiss">💋 Beijinho</button>
 <button class="reaction" data-mood="dog">🐶 Colo</button><button class="reaction" data-mood="pet">🐾 Sentar juntas</button>
 <button class="reaction" data-mood="sleep">💤 Soneca</button></div>
-<button id="send">Enviar recado ♡</button><div id="status" role="status"></div><small>Conexão privada pela sua rede Wi-Fi.</small>
+<button id="send">Enviar recado ♡</button><div id="status" role="status"></div><small>Use o Wi-Fi de casa. O recado vai direto para o PC.</small>
 </main><script>
 const q=new URLSearchParams(location.hash.slice(1)),key=q.get('key')||'',text=document.getElementById('message'),status=document.getElementById('status'),send=document.getElementById('send');let mood='smile';
 if(!key){status.textContent='Abra o link completo copiado no PC.';send.disabled=true}
 text.addEventListener('input',()=>document.getElementById('count').textContent=text.value.length+' / 240');
 document.querySelectorAll('[data-mood]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-mood]').forEach(b=>b.classList.remove('active'));btn.classList.add('active');mood=btn.dataset.mood}));
-send.addEventListener('click',async()=>{send.disabled=true;status.textContent='Enviando...';try{let r=await fetch('/message',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,message:text.value,mood})});if(!r.ok)throw Error(await r.text());status.textContent='Entregue com amor ♡';text.value='';document.getElementById('count').textContent='0 / 240'}catch(e){status.textContent='Não foi possível enviar. Confira o Wi-Fi e o link.'}finally{setTimeout(()=>send.disabled=false,1200)}});
+send.addEventListener('click',async()=>{send.disabled=true;status.textContent='Enviando...';try{let r=await fetch('/message',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,message:text.value,mood})});if(r.status===403){status.textContent='Link vencido. Leia o novo QR Code no PC.';return}if(r.status===429){status.textContent='Aguarde um segundo para reenviar.';return}if(!r.ok)throw Error(await r.text());status.textContent='Entregue com amor ♡';text.value='';document.getElementById('count').textContent='0 / 240'}catch(e){status.textContent='Não foi possível enviar. Confira o Wi-Fi e o link.'}finally{setTimeout(()=>send.disabled=false,1200)}});
 </script></body></html>
 """;
 }

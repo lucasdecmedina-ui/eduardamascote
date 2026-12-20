@@ -9,6 +9,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Microsoft.Win32;
+using QRCoder;
 using WinForms = System.Windows.Forms;
 
 namespace EduardaMascote;
@@ -21,7 +22,19 @@ internal static class Program
     public static int Main(string[] args)
     {
         if (args.Contains("--self-test"))
-            return MascotWindow.TestMoodFrames() ? 0 : 1;
+        {
+            try
+            {
+                if (!MascotWindow.TestMoodFrames()) return 1;
+                if (!MascotWindow.TestDesktop()) return 2;
+                return System.Threading.Tasks.Task.Run(PhoneServer.TestAsync).GetAwaiter().GetResult() ? 0 : 3;
+            }
+            catch (Exception ex)
+            {
+                File.WriteAllText("test-failure.txt", ex.ToString());
+                return 4;
+            }
+        }
         var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
         var mascot = new MascotWindow();
         app.MainWindow = mascot;
@@ -43,7 +56,7 @@ internal sealed class MascotWindow : Window
     private readonly string dataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EduardaMascote");
     private WinForms.NotifyIcon? tray;
     private PhoneServer? phone;
-    private BitmapSource[] frames = Array.Empty<BitmapSource>();
+    private ImageSource[] frames = Array.Empty<ImageSource>();
     private Mood mood = Mood.Idle;
     private DateTime until = DateTime.MaxValue, nextActivity = DateTime.UtcNow.AddSeconds(3), speechUntil;
     private DateTime entered = DateTime.UtcNow;
@@ -179,11 +192,10 @@ internal sealed class MascotWindow : Window
     {
         double bottom = Top + Height;
         factor = newFactor;
-        Width = 252 * factor; Height = 252 * factor;
-        root.RowDefinitions[0].Height = new GridLength(65 * factor);
+        Width = 252 * factor;
         speech.FontSize = 14 * factor;
         balloon.MaxWidth = 242 * factor;
-        Top = bottom - Height;
+        PositionBubble(bottom);
         Clamp();
     }
 
@@ -236,18 +248,49 @@ internal sealed class MascotWindow : Window
         sheet.Freeze();
         if (sheet.PixelWidth % 4 != 0 || sheet.PixelHeight % 3 != 0 || sheet.PixelWidth < 400 || sheet.PixelHeight < 300)
             throw new InvalidDataException("Use a cartela de 4 colunas por 3 linhas da Eduarda.");
-        int w = sheet.PixelWidth / 4, h = sheet.PixelHeight / 3;
-        var extracted = new BitmapSource[12];
+        var extracted = new ImageSource[12];
         for (int i = 0; i < 12; i++)
         {
-            var crop = new CroppedBitmap(sheet, new Int32Rect(i % 4 * w, i / 4 * h, w, h));
-            crop.Freeze(); extracted[i] = crop;
+            extracted[i] = ExtractPose(sheet, i);
         }
         frames = extracted; shownFrame = -1;
         placeholder.Visibility = Visibility.Collapsed;
         Change(Mood.Idle, 0);
         RenderFrame();
     }
+
+    // The approved atlas is staggered. Keep every whole pose, including
+    // the hand, floating heart and dog's tail. Feet share a common baseline.
+    internal static ImageSource ExtractPose(BitmapSource sheet, int i)
+    {
+        int w = sheet.PixelWidth / 4, h = sheet.PixelHeight / 3;
+        if (sheet.PixelWidth != 1448 || sheet.PixelHeight != 1086)
+        {
+            var plain = new CroppedBitmap(sheet, new Int32Rect(i % 4 * w, i / 4 * h, w, h));
+            plain.Freeze();
+            return plain;
+        }
+        var bounds = Poses[i];
+        var rect = new Int32Rect(bounds.Left, bounds.Top, bounds.Right - bounds.Left, bounds.Bottom - bounds.Top);
+        var source = new CroppedBitmap(sheet, rect);
+        source.Freeze();
+        var drawing = new DrawingGroup();
+        using (var dc = drawing.Open())
+        {
+            dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, 392, 368));
+            dc.DrawImage(source, new Rect((392 - rect.Width) / 2.0, 360 - rect.Height, rect.Width, rect.Height));
+        }
+        var pose = new DrawingImage(drawing);
+        pose.Freeze();
+        return pose;
+    }
+
+    // Exclusive right and bottom bounds, in source pixels.
+    private static readonly (int Left, int Top, int Right, int Bottom)[] Poses = {
+        (91,0,333,346), (420,0,664,346), (754,0,999,346), (1101,0,1341,346),
+        (87,358,326,695), (410,358,655,695), (753,381,1001,695), (1101,384,1366,695),
+        (82,700,303,1060), (391,715,668,1073), (693,719,969,1073), (1017,730,1407,1066)
+    };
 
     private void Press(object sender, MouseButtonEventArgs e)
     {
@@ -310,6 +353,7 @@ internal sealed class MascotWindow : Window
         until = ms == 0 ? DateTime.MaxValue : entered.AddMilliseconds(ms);
         if (next == Mood.Idle) nextActivity = entered.AddMilliseconds(random.Next(4500, 10000));
         if (next != Mood.Walk) facing = 1;
+        if (next != Mood.Grumpy && next != Mood.Walk) angryExit = false;
         if (words != null) Say(words, Math.Max(1800, ms));
         RenderFrame();
     }
@@ -318,7 +362,18 @@ internal sealed class MascotWindow : Window
     {
         speech.Text = words;
         balloon.Visibility = Visibility.Visible;
+        PositionBubble(Top + Height);
         speechUntil = DateTime.UtcNow.AddMilliseconds(ms);
+    }
+
+    private void PositionBubble(double bottom)
+    {
+        double available = Math.Max(70, balloon.MaxWidth - 26);
+        speech.Measure(new Size(available, double.PositiveInfinity));
+        double header = Math.Max(65 * factor, speech.DesiredSize.Height + 32);
+        root.RowDefinitions[0].Height = new GridLength(header);
+        Height = 187 * factor + header;
+        Top = Math.Max(SystemParameters.WorkArea.Top, bottom - Height);
     }
 
     private void StartWalk(bool fleeing)
@@ -336,7 +391,12 @@ internal sealed class MascotWindow : Window
     private void Tick()
     {
         var now = DateTime.UtcNow;
-        if (now >= speechUntil) balloon.Visibility = Visibility.Hidden;
+        if (now >= speechUntil && balloon.Visibility == Visibility.Visible && !pressed)
+        {
+            balloon.Visibility = Visibility.Hidden;
+            speech.Text = "";
+            PositionBubble(Top + Height);
+        }
         if (frames.Length == 0) return;
         if (!pressed)
         {
@@ -383,11 +443,30 @@ internal sealed class MascotWindow : Window
             && Frame(Mood.Grumpy, 0) == 4 && Frame(Mood.Dog, 0) == 10 && Frame(Mood.Walk, 0) != Frame(Mood.Walk, 1);
     }
 
+    internal static bool TestDesktop()
+    {
+        var window = new MascotWindow();
+        var blank = BitmapSource.Create(1448, 1086, 96, 96, PixelFormats.Bgra32, null, new byte[1448 * 1086 * 4], 1448 * 4);
+        window.frames = Enumerable.Range(0, 12).Select(i => ExtractPose(blank, i)).ToArray();
+        if (window.frames.Any(p => p.Width < 1 || p.Height < 1)) return false;
+        window.HandleClick();
+        if (window.mood != Mood.Smile) return false;
+        for (int i = 1; i < 5; i++) window.HandleClick();
+        if (window.mood != Mood.Grumpy || !window.speech.Text.Contains('@')) return false;
+        for (int i = 5; i < 8; i++) window.HandleClick();
+        if (!window.angryExit) return false;
+        window.ReceiveMessage(new string('x', 240), "dog");
+        if (window.mood != Mood.Dog || window.Height <= 252 || window.angryExit) return false;
+        window.Close();
+        return MakeQr("http://127.0.0.1:12345/#key=test").PixelWidth > 0;
+    }
+
     private void RenderFrame()
     {
         if (frames.Length == 0) return;
         double seconds = (DateTime.UtcNow - entered).TotalSeconds;
         int index = Frame(mood, (int)(seconds * 6.5));
+        if (mood == Mood.Dog && seconds < 1.15) index = 11;
         if (index != shownFrame) { sprite.Source = frames[index]; shownFrame = index; }
         double sy = mood switch
         {
@@ -409,19 +488,35 @@ internal sealed class MascotWindow : Window
             catch (Exception ex) { MessageBox.Show(this, ex.Message, "Conexão pelo celular", MessageBoxButton.OK, MessageBoxImage.Information); return; }
         }
 
-        var dialog = new Window { Title = "Controle pelo celular", Width = 440, Height = 280, ResizeMode = ResizeMode.NoResize,
+        var dialog = new Window { Title = "Controle pelo celular", Width = 440, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize,
             WindowStartupLocation = WindowStartupLocation.CenterScreen, Topmost = true, Background = new SolidColorBrush(Color.FromRgb(250, 245, 248)) };
         var panel = new StackPanel { Margin = new Thickness(22) };
         panel.Children.Add(new TextBlock { Text = "Conecte a Eduarda", FontSize = 21, FontWeight = FontWeights.Bold, Margin = new Thickness(0,0,0,12) });
-        panel.Children.Add(new TextBlock { Text = "Abra o link no celular conectado ao mesmo Wi-Fi. A chave do link permite enviar recados; não a compartilhe com outras pessoas.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,0,0,12) });
-        var box = new TextBox { Text = phone.Link, IsReadOnly = true, TextWrapping = TextWrapping.Wrap, Padding = new Thickness(8) };
+        panel.Children.Add(new TextBlock { Text = "No mesmo Wi-Fi, aponte a câmera para o QR Code. Quem tiver o link poderá enviar recados até você desconectar.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,0,0,12) });
+        string link = phone.Link;
+        var qr = new Image { Source = MakeQr(link), Width = 212, Height = 212, Margin = new Thickness(0, 0, 0, 12) };
+        RenderOptions.SetBitmapScalingMode(qr, BitmapScalingMode.NearestNeighbor);
+        panel.Children.Add(qr);
+        var box = new TextBox { Text = link, IsReadOnly = true, TextWrapping = TextWrapping.Wrap, Padding = new Thickness(8) };
         panel.Children.Add(box);
         var copy = new Button { Content = "Copiar link privado", Margin = new Thickness(0,12,0,0), Padding = new Thickness(6) };
-        copy.Click += (_, _) => { Clipboard.SetText(phone.Link); copy.Content = "Copiado!"; };
+        copy.Click += (_, _) => { try { Clipboard.SetText(link); copy.Content = "Copiado!"; } catch (System.Runtime.InteropServices.COMException) { box.SelectAll(); box.Focus(); copy.Content = "Pressione Ctrl+C"; } };
         panel.Children.Add(copy);
         panel.Children.Add(new TextBlock { Text = "Se o Firewall perguntar, permita somente redes privadas. Não encaminhe portas no roteador.", TextWrapping = TextWrapping.Wrap, Foreground = Brushes.DimGray, Margin = new Thickness(0,10,0,0) });
         dialog.Content = panel;
         dialog.ShowDialog();
+    }
+
+    internal static BitmapImage MakeQr(string link)
+    {
+        using var png = new MemoryStream(PngByteQRCodeHelper.GetQRCode(link, QRCodeGenerator.ECCLevel.M, 6));
+        var qr = new BitmapImage();
+        qr.BeginInit();
+        qr.CacheOption = BitmapCacheOption.OnLoad;
+        qr.StreamSource = png;
+        qr.EndInit();
+        qr.Freeze();
+        return qr;
     }
 
     private void ReceiveMessage(string text, string reaction)
@@ -429,6 +524,6 @@ internal sealed class MascotWindow : Window
         var next = reaction switch { "laugh" => Mood.Laugh, "angry" => Mood.Grumpy, "kiss" => Mood.Kiss,
             "dog" => Mood.Dog, "pet" => Mood.Pet, "sleep" => Mood.Sleep, _ => Mood.Smile };
         angryExit = false;
-        Change(next, 8000, text.Length == 0 ? "♡" : text);
+        Change(next, Math.Clamp(4500 + text.Length * 70, 8000, 21500), text.Length == 0 ? "♡" : text);
     }
 }

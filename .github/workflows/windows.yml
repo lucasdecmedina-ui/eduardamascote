@@ -10,6 +10,7 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -17,11 +18,15 @@ jobs:
           dotnet-version: '8.0.x'
       - name: Publish standalone Windows executable
         run: dotnet publish EduardaMascote.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o dist
-      - name: Check animation mapping
+      - name: Test desktop interactions, QR generation and local messages
+        timeout-minutes: 2
         shell: pwsh
         run: |
           $result = Start-Process -FilePath ".\dist\EduardaMascote.exe" -ArgumentList "--self-test" -WindowStyle Hidden -Wait -PassThru
-          if ($result.ExitCode -ne 0) { throw "Animation self-test failed" }
+          if ($result.ExitCode -ne 0) {
+            if (Test-Path -LiteralPath 'test-failure.txt') { Get-Content -LiteralPath 'test-failure.txt' }
+            throw "Mascot self-test failed: $($result.ExitCode)"
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: EduardaMascote-Windows
