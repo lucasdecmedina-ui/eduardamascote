@@ -25,6 +25,7 @@ internal static class LookTests
             if(Wardrobe.Valid(look))throw new Exception("range check");
         }
         var wardrobe=new Wardrobe();
+        var bare=new Wardrobe();
         if(Catalog.Miniatures().Length is <10000 or >380000)throw new Exception("miniature size");
         foreach(int[] suit in Fits.Concat(Catalog.Featured))
         {
@@ -36,11 +37,11 @@ internal static class LookTests
                 var rendered=(BitmapSource)wardrobe.Frame(src,i);
                 if(rendered.PixelWidth!=240||rendered.PixelHeight!=222)throw new Exception("dimensions "+i);
                 var original=new byte[240*190*4];var result=new byte[original.Length];
-                ((BitmapSource)src).CopyPixels(original,960,0);
+                ((BitmapSource)bare.Frame(src,i)).CopyPixels(new Int32Rect(0,32,240,190),original,960,0);
                 rendered.CopyPixels(new Int32Rect(0,32,240,190),result,960,0);
                 if(suit[6]==0 && suit[8]==0 && suit[9]==0)
                 {
-                    int end=(Poses.Map[i].EyeY+15)*960;
+                    int end=50*960;
                     if(!original.AsSpan(0,end).SequenceEqual(result.AsSpan(0,end)))throw new Exception("face affected "+i);
                 }
                 if(i is 0 or 8 or 37 or 47 or 74 or 183 or 199)
@@ -61,44 +62,54 @@ internal static class LookTests
             var look=new int[12];look[k]=v;
             if(Wardrobe.Preview(Extras.Base[0],look).Length<500)throw new Exception("empty preview");
         }
-        // In frame 14 the back foot is nearly vertical. Changing just the shoes
-        // must not dye the middle of the calf between the shoe and the knee.
-        var stride=(BitmapSource)Extras.Base[14];
-        wardrobe.Set(new[]{0,0,0,0,1,14,0,0,0,0,0,0},false);
-        var styled=(BitmapSource)wardrobe.Frame(stride,14);
-        byte[] before=new byte[80],after=new byte[80];
-        int shin=Poses.Map[14].Waist+17;
-        stride.CopyPixels(new Int32Rect(87,shin,5,4),before,20,0);
-        styled.CopyPixels(new Int32Rect(87,shin+32,5,4),after,20,0);
-        if(!before.SequenceEqual(after))throw new Exception("shoe clipped into shin");
-        Sheet();
+        // Visibility of the glasses cannot change a pixel on the legs.
+        var match=new[]{11,0,12,0,5,0,0,0,1,0,2,0};
+        foreach(int frame in new[]{0,2,8,14,74,145,200,205})
+        {
+            var test=(int[])match.Clone();var wearing=Doll.Render(frame,test);
+            test[8]=0;var without=Doll.Render(frame,test);
+            var x=new byte[222*960];var y=new byte[x.Length];
+            wearing.CopyPixels(x,960,0);without.CopyPixels(y,960,0);
+            if(x.SequenceEqual(y)||!x.AsSpan(156*960).SequenceEqual(y.AsSpan(156*960)))
+                throw new Exception("Óculos "+frame);
+        }
+        // A shoe change may only touch the ankle and the shoe.
+        var blue=new[]{6,7,6,6,3,2,0,0,0,0,0,0};
+        var blueOther=(int[])blue.Clone();blueOther[4]=5;
+        foreach(int n in new[]{0,14,198,201,208})
+        {
+            byte[] x=new byte[222*960],y=new byte[x.Length];
+            Doll.Render(n,blue).CopyPixels(x,960,0);Doll.Render(n,blueOther).CopyPixels(y,960,0);
+            if(x.SequenceEqual(y)||!x.AsSpan(0,138*960).SequenceEqual(y.AsSpan(0,138*960)))throw new Exception("Calçado "+n);
+        }
+        Sheet(new[]{match,blue}.Concat(Catalog.Featured).Concat(Fits.Take(2)).ToArray(),new[]{0,2,8,14,37,47,74,145,179,183,201,207},"looks.jpg");
+        var clean=(int[])match.Clone();clean[8]=0;
+        Sheet(new[]{match,clean,blue},new[]{0,8,74,195,201,205},"prova.jpg",2);
+        Sheet(Catalog.Featured,new[]{0,3,21,41,45,51,59,65,72,76,98,112,116,136,151,167,171,185,189,211},"poses.jpg");
+        var shoes=Enumerable.Range(0,12).Select(k=>{
+            var outfit=(int[])blue.Clone();
+            outfit[4]=k;outfit[5]=Catalog.Default(4,k);
+            if(k>=6){outfit[2]=3;outfit[3]=0;}
+            return outfit;
+        }).ToArray();
+        Sheet(shoes,new[]{0,9,13,37,74,198,201,208},"shoes.jpg");
     }
 
-    private static void Sheet()
+    private static void Sheet(int[][] outfits,int[] poses,string file,int zoom=1)
     {
-        int[] poses={0,8,14,37,47,74,145,168,183,199};
-        var outfits=Catalog.Featured.Concat(Fits).ToArray();
-        int w=poses.Length*168,h=outfits.Length*203;
+        int cw=154*zoom,ch=222*zoom,w=poses.Length*cw,h=outfits.Length*ch;
         var sheet=new DrawingVisual();
-        var wardrobe=new Wardrobe();
         using(var d=sheet.RenderOpen())
         {
-            d.DrawRectangle(Px.Ink("efdbe5"),null,new Rect(0,0,w,h));
+            d.DrawRectangle(Px.Ink("f6e8f1"),null,new Rect(0,0,w,h));
             for(int y=0;y<outfits.Length;y++)
-            {
-                wardrobe.Set(outfits[y],false);
-                for(int x=0;x<poses.Length;x++)
-                {
-                    int i=poses[x];
-                    var src=i<96?Extras.Base[i]:i<192?Extras.Frames[i-96]:Glide.Frames[i-192];
-                    d.DrawImage(wardrobe.Frame(src,i),new Rect(x*168-24,y*203,216,199.8));
-                }
-            }
+            for(int x=0;x<poses.Length;x++)
+                d.DrawImage(Doll.Render(poses[x],outfits[y],zoom),new Rect(x*cw-43*zoom,y*ch,240*zoom,ch));
         }
         var bmp=new RenderTargetBitmap(w,h,96,96,PixelFormats.Pbgra32);
         bmp.Render(sheet);
-        var encoder=new JpegBitmapEncoder{QualityLevel=91};
+        var encoder=new JpegBitmapEncoder{QualityLevel=93};
         encoder.Frames.Add(BitmapFrame.Create(bmp));
-        using var stream=File.Create("looks.jpg");encoder.Save(stream);
+        using var stream=File.Create(file);encoder.Save(stream);
     }
 }

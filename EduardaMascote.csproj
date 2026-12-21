@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Version>3.3.0</Version>
+    <Version>3.4.0</Version>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
     <UseWPF>true</UseWPF>
@@ -12,6 +12,8 @@
     <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Cartelas/Eduarda-Y2K.png" LogicalName="Eduarda-Y2K.png" />
+    <EmbeddedResource Include="Cartelas/Objetos.png" LogicalName="Objetos.png" />
     <EmbeddedResource Include="Cartelas/Blusas.png" LogicalName="Blusas.png" />
     <EmbeddedResource Include="Cartelas/Cintura.png" LogicalName="Cintura.png" />
     <EmbeddedResource Include="Cartelas/Calcados.png" LogicalName="Calcados.png" />

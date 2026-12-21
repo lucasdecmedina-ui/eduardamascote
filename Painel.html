@@ -52,6 +52,8 @@ nav{position:sticky;top:0;z-index:4;padding:4px;border-radius:16px;background:#f
 #lines button{padding:6px 4px;font-size:11.8px}
 #closet #category button{font-size:12px}
 @media (max-width:355px){#items{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#quickGlasses{position:relative;display:block;margin:3px auto 7px;padding:7px 17px;font-size:13px;color:#8c2652}
+#stage img{image-rendering:auto}
 </style></head>
 <body><main><header><h1><span class="heart"></span>Eduarda</h1><button class="status" id="conn">Conectar</button></header>
 <section id="pair"><div class="pairIcon"><span class="heart"></span></div><h2>Vamos conectar?</h2><p>Use o mesmo Wi-Fi do computador. Clique com o botão direito na mascote e escolha <b>Conectar celular</b>.</p><button id="scan" class="primary" hidden>Ler QR Code</button><label for="link">Ou cole o link que aparece no PC</label><input id="link" type="password" placeholder="http://192.168…" autocomplete="off" spellcheck="false"><button id="connect" class="primary">Conectar ao PC</button><span id="error" role="alert"></span><button id="back" class="text" hidden>Voltar</button></section>
@@ -62,7 +64,7 @@ nav{position:sticky;top:0;z-index:4;padding:4px;border-radius:16px;background:#f
 <div id="emotes" class="grid"></div><button id="send" class="primary">Enviar recado ♡</button>
 <button class="notice" id="replyMe"><span class="icon">📱</span><span>Me responde no WhatsApp!<small>Ela vai mostrar o celular com cara de brava.</small></span><span class="arrow">→</span></button></section>
 <section id="actions" hidden><h2>Ações</h2><p>Toque para animar a mascote no PC.</p><div id="actionList"></div></section>
-<section id="closet" hidden><div id="poses" aria-label="Poses do provador"></div><h3 id="looksTitle">Coleção Y2K · Looks prontos</h3><div id="featured"></div><div id="category" aria-label="Seções"></div><div id="lines"></div><h3 id="pieceLabel">Modelo</h3><p id="cover" hidden>Escolha uma peça para trocar o vestido por blusa e parte de baixo.</p><div class="chips" id="items"></div><div id="dyes"><h3 class="row">Cor da peça <span id="shade"></span></h3><div id="palette"></div></div>
+<section id="closet" hidden><div id="poses" aria-label="Poses do provador"></div><button id="quickGlasses" type="button">Tirar óculos</button><h3 id="looksTitle">Coleção Y2K · Looks prontos</h3><div id="featured"></div><div id="category" aria-label="Seções"></div><div id="lines"></div><h3 id="pieceLabel">Modelo</h3><p id="cover" hidden>Escolha uma peça para trocar o vestido por blusa e parte de baixo.</p><div class="chips" id="items"></div><div id="dyes"><h3 class="row">Cor da peça <span id="shade"></span></h3><div id="palette"></div></div>
 <div class="row" id="dressTools"><button class="text" id="random">Sortear look</button><button class="text" id="reset">Original</button><button id="save" class="text">Salvar look</button></div>
 <div class="bar"><button id="apply" class="primary">Vestir no PC</button></div>
 <div id="saved"></div></section><p class="foot" id="note"></p></div>
@@ -123,7 +125,7 @@ function thumbnail(host,part,id){
 function quickLooks(){
  const host=$('featured');host.replaceChildren();
  featured.forEach((fit,i)=>{
-    const b=pick(host,['Pop','Skate','Renda','Urbana'][i],()=>{look=fit.slice();selectGroup(0);preview()},fit.join()===look.join());
+    const b=pick(host,['Pop','Skate','Renda','Urbana'][i],()=>{const pair=look[8];look=fit.slice();look[8]=pair;selectGroup(0);preview()},fit.join()===look.join());
     const row=document.createElement('span');row.className='previewPair';
     thumbnail(row,0,fit[0]);thumbnail(row,2,fit[2]);b.append(row)
  })
@@ -156,9 +158,9 @@ async function connect(url){
  if(!native){key=link.split('#key=')[1]||''; if(link && link.indexOf(location.origin+'/#key=')!==0){$('error').textContent='Abra o link do PC no navegador.';return}}
  $('error').textContent='Conectando…';$('connect').disabled=true;
  try{
- const r=await request('current',{catalog:'33'});committed=normalize(r.look);if(!committed)throw err(400);if(r.wardrobeVersion!==33)throw new Error("Atualize a Eduarda para a versão 3.3 no PC e leia o novo QR Code.");art=typeof r.pieces==='string'&&/^[A-Za-z0-9+/]+=*$/.test(r.pieces)?r.pieces:'';look=committed.slice();avatar=r.avatar;setAvatar(avatar);
+ const r=await request('current',{catalog:'33'});committed=normalize(r.look);if(!committed)throw err(400);if(r.wardrobeVersion!==33)throw new Error("Atualize a Eduarda para a versão 3.4 no PC e leia o novo QR Code.");art=typeof r.pieces==='string'&&/^[A-Za-z0-9+/]+=*$/.test(r.pieces)?r.pieces:'';look=committed.slice();avatar=r.avatar;setAvatar(avatar);
  if(native)save('eduarda-link',link);
- $('note').textContent=r.full?'':'No PC, selecione Cartelas → Usar cartelas 3.3.';
+ $('note').textContent=r.full?'':'No PC, selecione Cartelas → Usar cartelas 3.4.';
  home();tab('msg');
  }catch(e){link=previous;$('error').textContent=e.message;$('conn').textContent='Conectar';$('conn').classList.remove('online')}
  finally{$('connect').disabled=false}
@@ -226,7 +228,13 @@ function choose(id){
  look[part]=id;
  showItems();preview()
 }
+let lastPair=1;
+$('quickGlasses').onclick=()=>{
+ if(look[8]){lastPair=look[8];look[8]=0}else look[8]=lastPair;
+ showItems();preview()
+};
 function showItems(){
+ $('quickGlasses').textContent=look[8]?'Tirar óculos':'Colocar óculos';
  quickLooks();
  const [part,dye,items]=wardrobe[kind],covered=isDress()&&part===2;
  for(const k of ['category','lines','items','palette'])$(k).replaceChildren();

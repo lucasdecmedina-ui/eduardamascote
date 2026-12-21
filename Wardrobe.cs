@@ -49,13 +49,13 @@ internal sealed partial class Wardrobe
     internal bool Plain=>Current.All(x=>x==0);
     internal ImageSource Frame(ImageSource src,int i)
     {
-        if(Plain)return src;
+        if(Plain&&!Doll.BuiltIn(src,i))return src;
         if(!rendered.TryGetValue(i,out var result)) rendered[i]=result=Draw(src,i,Current);
         return result;
     }
-    internal static byte[] Preview(ImageSource src,int[] look,int pose=0)
+    internal static byte[] Preview(ImageSource src,int[] look,int pose=0,int zoom=1)
     {
-        var bmp=Draw(src,pose,Normalize(look));
+        var bmp=zoom==2&&Doll.BuiltIn(src,pose)?Doll.Render(pose,Normalize(look),2):Draw(src,pose,Normalize(look));
         var enc=new PngBitmapEncoder();
         enc.Frames.Add(BitmapFrame.Create(bmp));
         using var bytes=new MemoryStream();enc.Save(bytes);
@@ -242,6 +242,7 @@ internal sealed partial class Wardrobe
 
     private static BitmapSource Draw(ImageSource src,int i,int[] look)
     {
+        if(Doll.BuiltIn(src,i))return Doll.Render(i,look);
         var p=Poses.Map[i];
         bool side=i is (>=6 and <18) or 119;
         var original=new byte[240*190*4];

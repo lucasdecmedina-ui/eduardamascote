@@ -34,7 +34,7 @@ internal static class Extras
     internal static void Load()
     {
         Glide.Load();
-        Catalog.Load();
+        Catalog.Load();Doll.Load();
         for(int s=0;s<Sheets.Length;s++)
         {
             string name=Sheets[s];
@@ -57,11 +57,11 @@ internal static class Extras
         }
     }
 
-    internal static string Folder=>Path.Combine(Album.Art,"3.3");
+    internal static string Folder=>Path.Combine(Album.Art,"3.4");
     internal static void Organize()
     {
         foreach(string dir in new[]{Folder,Bundle})
-        foreach(string name in Sheets.Append(Glide.Name).Concat(Catalog.Files))
+        foreach(string name in Sheets.Append(Glide.Name).Concat(Catalog.Files).Concat(Doll.Sheets))
         {
             try
             {

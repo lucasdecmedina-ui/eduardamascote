@@ -37,6 +37,7 @@ internal static class Glide
         (new Point(98,147),new Point(145,146)),
     };
 
+    internal static (Point Left,Point Right) Grip(int index)=>Grips[Math.Clamp(index-192,0,23)];
     internal static void Load()
     {
         using var data=typeof(Glide).Assembly.GetManifestResourceStream(Name)??throw new InvalidDataException(Name);

@@ -31,7 +31,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist/Cartelas
-          Copy-Item -LiteralPath Cartelas/Pouso.png,Cartelas/Movimentos.png,Cartelas/Brincadeiras.png,Cartelas/Reacoes.png,Cartelas/Cotidiano.png,Cartelas/Blusas.png,Cartelas/Cintura.png,Cartelas/Calcados.png,Cartelas/Acessorios.png -Destination dist/Cartelas
+          Copy-Item -LiteralPath Cartelas/Pouso.png,Cartelas/Movimentos.png,Cartelas/Brincadeiras.png,Cartelas/Reacoes.png,Cartelas/Cotidiano.png,Cartelas/Blusas.png,Cartelas/Cintura.png,Cartelas/Calcados.png,Cartelas/Acessorios.png,Cartelas/Eduarda-Y2K.png,Cartelas/Objetos.png -Destination dist/Cartelas
       - uses: actions/upload-artifact@v4
         with:
           name: EduardaMascote-Windows
