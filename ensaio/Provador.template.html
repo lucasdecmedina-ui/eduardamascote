@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Provador da Eduarda • Coleção Y2K</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#41263c;font:16px system-ui,'Segoe UI',sans-serif;background:#fcf5f2;background-image:radial-gradient(#89456418 1px,transparent 1.2px);background-size:16px 16px;--plum:#41263c;--pink:#b3215a;--paper:#fffdf9}
+button{font:inherit;font-size:14px;cursor:pointer;touch-action:manipulation;border:none;background:transparent;color:inherit;font-weight:650;padding:0;border-radius:10px;transition:background .16s,transform .16s,box-shadow .16s}
+button:hover{background:#fde8ef}button:focus-visible{outline:3px solid #e33781;outline-offset:3px}button:active{transform:translateY(1px)}button[aria-pressed=true]{color:#9f154d}
+main{width:min(936px,96%);margin:0 auto;padding:clamp(12px,3vh,36px) 8px}
+header,.title,.bar,.tools,.between{display:flex;align-items:center}header,.between{justify-content:space-between}.title{gap:13px}.bar{gap:9px}.tag{font-size:11px;letter-spacing:1.3px;font-weight:800;color:#963451;padding:7px 13px;background:#ffdceb;border:1px solid #eca3b9;border-radius:30px}
+h1,h2,p{margin:0}h1{font-size:clamp(20px,3vw,33px);letter-spacing:-1.25px;font-weight:800}h2{font-size:19px;letter-spacing:-.45px}.logo{width:36px;filter:drop-shadow(0 3px 0 #9b214d)}
+.board{background:var(--paper);border:2px solid var(--plum);box-shadow:4px 5px 0 #492a42;border-radius:24px;margin:20px 0 15px;overflow:hidden}
+.split{display:grid;grid-template-columns:45% 55%}.room{position:relative;background:#f0e7f9;background-image:radial-gradient(#8a629a30 1px,transparent 1.3px);background-size:15px 15px;border-right:1px solid #d5bad0;display:grid;grid-template-rows:auto 1fr auto;align-items:center;justify-items:center;isolation:isolate;padding:16px 17px}
+.room:before{content:"";position:absolute;width:72%;height:80%;bottom:9%;background:linear-gradient(#fff9f5cc,#fff5fa60);border:1px solid #fff7fe;border-radius:49% 49% 16px 16px;z-index:-1}
+#stage{display:block;width:min(100%,306px);margin:auto;height:auto;max-height:345px;object-fit:contain}
+.sp{position:absolute;pointer-events:none;color:#a36bb2;font-size:27px;left:14%;top:36%;z-index:-1}.sp.two{left:81%;top:55%;color:#d67c9a;font-size:21px}
+.top{width:100%;position:relative;z-index:2}.tools{gap:6px}
+.white{background:var(--paper);border:1px solid #4c324669;box-shadow:0 2px 0 #62385622;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:37px;padding:5px 12px;font-size:13px}
+.white[aria-pressed=true]{background:#ffdaea;border-color:#a82656}.tools button{width:36px;padding:4px}.white svg,.primary svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.9;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#current{font-weight:750;font-size:15px;letter-spacing:-.15px;background:#fffbfae6;border-radius:30px;padding:5px 15px}
+.shop{padding:23px 25px 20px;display:flex;gap:16px;flex-direction:column}
+#tabs{display:grid;grid-template-columns:.9fr .94fr 1.38fr 1.11fr;background:#f5edf1;border:1px solid #f1dfe7;padding:4px;border-radius:14px}
+#tabs button{font-size:13px;min-height:36px}
+#tabs button[aria-pressed=true]{background:#fff;box-shadow:0 2px 5px #70384a24}
+#items{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{position:relative;padding:7px 0 10px;border:1.5px solid #eadbe0;border-radius:16px;font-weight:700;font-size:14px;display:grid;justify-items:center;gap:4px;align-content:center;background:#fffcfa}
+.card[aria-pressed=true],.pose[aria-pressed=true]{border-color:#c1225c;box-shadow:0 0 0 1px #c1225c;background:#fff0f6}
+.card canvas{width:min(98%,154px);height:auto;display:block}.card[aria-pressed=true]:after{content:'✓';color:#fff;background:#bc2058;position:absolute;right:8px;top:7px;width:21px;line-height:21px;border-radius:50%;font-size:13px}
+#small{color:#815f72;font-weight:630;font-size:13px}
+#poses{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid #dbc5cf;gap:12px;padding:16px 20px;background:#fffaf8}
+.pose{display:grid;justify-items:center;align-content:center;gap:5px;border:1.5px solid transparent;border-radius:15px;padding:0 0 9px;font-size:14px}
+.pose canvas{width:100%;max-width:96px;display:block}
+.primary{background:#46273f;color:white;display:flex;align-items:center;justify-content:center;gap:9px;padding:12px 17px;border-radius:13px;border:1px solid #391b2e}
+.primary:hover{background:#742c56}
+footer{padding:4px 0;color:#6f5366;gap:15px}footer p{font-size:13px;line-height:1.55}footer strong{color:var(--plum)}
+#mix{display:flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:0 8px;color:#a71d52}#mix svg{width:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:745px){.shop{padding:15px 13px;gap:12px}.room{padding:12px}.card{font-size:13px}#items{gap:8px}#tabs button{font-size:12px}#poses{padding:10px 12px;gap:4px}}
+@media(max-width:650px){
+ main{padding:14px 5px;width:min(100% - 12px,465px)}.title{gap:9px}h1{font-size:21px;letter-spacing:-.8px}.logo{width:26px}.tag{padding:5px 9px;font-size:10px}
+ .board{margin:12px 0;border-radius:19px;display:flex;flex-direction:column;box-shadow:3px 3px 0 #492a42}.split{display:contents}
+ .room{order:1;border-right:none;padding:8px 10px 6px;grid-template-rows:1fr;min-height:233px}.room:before{width:61%;bottom:6%;height:90%}
+ #stage{width:225px}.top{position:absolute;top:8px;width:100%;padding:0 8px;align-items:flex-start}.tools{flex-direction:column}.white{font-size:12px;min-height:35px;padding:5px 8px}.tools button{width:35px}.white svg{width:16px}
+ #current{display:none}#poses{order:2;border-bottom:1px solid #e1d0db;padding:6px}.pose{font-size:11px;gap:1px;padding:0 0 5px}.pose canvas{max-width:65px}
+ .shop{order:3;padding:9px 11px 13px;gap:9px}h2{font-size:16px}
+ .card canvas{width:112px}.card{font-size:12px;gap:0;padding:4px 0 6px}.card[aria-pressed=true]:after{font-size:11px;width:16px;line-height:16px;right:4px;top:4px}
+ #tabs button{font-size:11.5px;min-height:31px}footer p{font-size:11px}footer{gap:8px}.primary{font-size:12px;flex-shrink:0;padding:10px}
+}
+@media(max-width:365px){.tag{display:none}#tabs button{font-size:10.5px}.pose{font-size:10px}#small{font-size:11px}.card canvas{width:96px}.card{font-size:11px}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style></head>
+<body>
+<main>
+<header><div class="title"><svg class="logo" viewBox="0 0 14 12" aria-hidden="true"><path fill="#eb5585" d="M2 0h4v2h2V0h4v2h2v4h-2v2h-2v2H8v2H6v-2H4V8H2V6H0V2h2z"/><path fill="#ffddee" d="M2 2h3v2H2z"/></svg><h1>Provador da Eduarda</h1></div><span class="tag">Y2K · 01</span></header>
+<div class="board">
+<div class="split">
+<section class="room" aria-label="Espelho do provador">
+<span aria-hidden="true" class="sp">✦</span><span aria-hidden="true" class="sp two">✦</span>
+<div class="between top">
+<button class="white" id="original" aria-pressed="false">Ver original</button>
+<div class="tools">
+<button class="white" id="zoom" title="Ampliar roupa e pés" aria-label="Ampliar roupa e pés" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.5"/><path d="M15.5 15.5L22 22M6 10h8M10 6v8"/></svg></button>
+</div></div>
+<canvas width="480" height="504" id="stage" role="img"></canvas>
+<span id="current" aria-live="polite"></span>
+</section>
+<section class="shop">
+<div class="between"><h2>Meu armário</h2><button id="mix"><svg viewBox="0 0 24 24"><path d="M3 6h3c5 0 6 12 11 12h4m-3-3 3 3-3 3M3 18h3c2 0 3-2 4-3m4-6q1-3 4-3h3m-3-3 3 3-3 3"/></svg>Misturar</button></div>
+<div id="tabs" role="group" aria-label="Categorias"></div>
+<div id="items" role="group" aria-label="Peças"></div></section>
+</div>
+<section id="poses" aria-label="Escolha a pose"></section>
+</div>
+<footer class="between"><p><strong>Prévia em cinco poses.</strong> Misture as peças e use a lupa pra ver o encaixe.<br>As trocas ficam só aqui no provador.</p><button class="primary" id="download"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>Salvar PNG</button></footer>
+<noscript>Abra o arquivo com JavaScript habilitado para usar o provador.</noscript>
+</main>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const lists=[["Estrela pop","Borboleta","Céu azul","Cereja"],["Baby tee estrela","Borboleta rosa","Polo azul","Listras e coração"],["Saia plissada","Cargo índigo","Jeans com estrelas","Saia xadrez"],["Tênis preto","Coturno","Tênis rosa","Sapatilha com laço"]]
+const names=['Parada','Andando','Sentada','Dançando','Na folhinha']
+let look=[0,0,0],pose=0,cat=0,plain=false,zoom=false
+let atlas,swatch,leaf
+const press=(node,on)=>node.setAttribute("aria-pressed",String(on))
+const preview=k=>document.createElement(k)
+function btn(area,label,fn,cn=""){
+ const b=preview("button");b.className=cn;b.textContent=label;b.onclick=fn;$(area).append(b);return b
+}
+function img(src){return new Promise((resolve,reject)=>{const im=new Image;im.onload=()=>resolve(im);im.onerror=()=>reject(Error('imagem'));im.src=src})}
+function model(n,raw=false){
+ const c=preview("canvas");c.width=240;c.height=252
+ const d=c.getContext("2d")
+ if(n===4)d.drawImage(leaf,0,0)
+ for(const i of raw?[14]:[0,look[0]+1,look[1]+5,look[2]+9,13])d.drawImage(atlas,240*n,190*i,240,190,0,n===4?62:58,240,190)
+ return c
+}
+function redraw(){
+ const mode=look.every(i=>i===look[0])?lists[0][look[0]]:'Meu look'
+ const label=plain?'Roupa original':mode
+ $("current").textContent=label+' · '+names[pose]
+ $("original").textContent=plain?'Ver look':'Ver original'
+ press($("original"),plain);press($("zoom"),zoom)
+ const caption=zoom?'Ver a Eduarda inteira':'Ampliar roupa e pés'
+ $("zoom").title=caption;$("zoom").setAttribute("aria-label",caption)
+ let s=$("stage"),d=s.getContext("2d")
+ s.setAttribute('aria-label',names[pose]+' • '+(plain?label:look.map((i,j)=>lists[j+1][i]).join(', ')))
+ d.clearRect(0,0,s.width,s.height);d.imageSmoothingQuality="high"
+ if(zoom){
+  let x=[119,115,121,111,105][pose]
+  d.drawImage(model(pose,plain),x-59,131,118,124,0,0,480,504)
+ }else{
+  d.save();d.scale(2,2)
+  if(pose!==4){d.fillStyle='#5c314c30';d.beginPath();d.ellipse(120,244,pose===2?65:44,5,0,0,7);d.fill()}
+  d.drawImage(model(pose,plain),0,0);d.restore()
+ }
+ ;[...$('poses').children].forEach((b,i)=>{
+   press(b,i===pose)
+   let p=b.firstChild,u=p.getContext('2d');u.clearRect(0,0,p.width,p.height)
+   u.imageSmoothingQuality="high"
+   if(i===4)u.drawImage(model(i),0,0,240,252,0,0,p.width,p.height)
+   else u.drawImage(model(i),15,47,210,205,0,7,p.width,p.height-7)
+ })
+ ;[...$('items').children].forEach((b,i)=>press(b,!plain&&(cat?look[cat-1]===i:look.every(n=>n===i))))
+}
+function choose(t){
+ cat=t
+ ;[...$('tabs').children].forEach((b,i)=>press(b,i===cat))
+ $('items').replaceChildren()
+ lists[cat].forEach((name,i)=>{
+  const b=btn('items',name,()=>{plain=false;if(t===0)look=[i,i,i];else look[t-1]=i;redraw()},'card')
+  let c=preview('canvas');c.width=308;c.height=166;b.prepend(c)
+  const d=c.getContext('2d');d.imageSmoothingQuality='high'
+  function item(row,x,y,l){d.drawImage(swatch,i*176,row*176,176,176,x,y,l,l)}
+  if(cat===0){item(0,9,5,138);item(1,153,2,133);item(2,109,76,90)}
+  else item(cat-1,71,0,166)
+ })
+ redraw()
+}
+async function start(){
+ ;[atlas,swatch,leaf]=await Promise.all([img("data:image/png;base64,__ATLAS__"),img("data:image/webp;base64,__CLOTH__"),img("data:image/png;base64,__LEAF__")])
+ ;['Looks','Blusas','Parte de baixo','Calçados'].forEach((label,i)=>btn('tabs',label,()=>choose(i)))
+ names.forEach((label,i)=>{
+  const b=btn('poses',label,()=>{pose=i;redraw()},'pose'),c=preview('canvas');c.width=192;c.height=194;b.prepend(c)
+ })
+ $('original').onclick=()=>{plain=!plain;redraw()}
+ $('zoom').onclick=()=>{zoom=!zoom;redraw()}
+ $('mix').onclick=()=>{plain=false;const rand=()=>Math.floor(Math.random()*4)
+   let next;do next=[rand(),rand(),rand()];while(next.join()===look.join()||next.every(i=>i===next[0]));look=next;redraw()
+ }
+ $('download').onclick=()=>{
+  const a=preview('a');a.href=model(pose,plain).toDataURL();a.download='Eduarda-'+(plain?'original':look.map(i=>i+1).join(''))+'-pose-'+(pose+1)+'.png';a.click()
+ }
+ choose(0)
+}
+start().then(()=>{ /* TESTE */ }).catch(e=>{document.body.textContent='Não foi possível abrir o provador. '+e.message})
+</script>
+</body></html>
