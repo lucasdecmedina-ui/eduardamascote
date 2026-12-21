@@ -2,10 +2,10 @@
 
 ### Como atualizar
 
-1. Feche a mascote anterior. Baixe [EduardaMascote-Windows.zip](https://nightly.link/lucasdecmedina-ui/eduardamascote/workflows/windows/main/EduardaMascote-Windows.zip), extraia-o numa pasta nova e abra `EduardaMascote.exe`. A versão portátil para Windows x64 inclui .NET 8 e as quatro cartelas. O executável não tem assinatura digital.
+1. Feche a mascote anterior. Baixe [EduardaMascote-Windows.zip](https://github.com/lucasdecmedina-ui/eduardamascote/releases/download/v3.1.0/EduardaMascote-Windows.zip), extraia-o numa pasta nova e abra `EduardaMascote.exe`. A versão portátil para Windows x64 inclui .NET 8 e as quatro cartelas. O executável não tem assinatura digital.
 2. A versão 3.1 usa os 192 quadros novos com cabelo liso e marcações próprias para vestir cada pose. Os PNGs ficam em `Cartelas` no ZIP. Ao abrir, o aplicativo também tenta copiá-los para `Documentos\eduarda\Cartelas\3.1`. Ele preserva os arquivos das versões anteriores. Importar cartelas antigas afeta apenas a sessão atual e pode desalinhar acessórios. Use **Cartelas → Usar cartelas 3.1** para voltar.
 3. No mesmo Wi-Fi privado, clique com o botão direito na mascote e escolha **Conectar celular**. Escaneie o QR Code com a câmera do celular para abrir o painel atualizado pelo navegador. Fechar a mascote ou desconectar a sessão invalida o link.
-4. Se preferir o app, baixe [Eduarda-Android.zip](https://nightly.link/lucasdecmedina-ui/eduardamascote/workflows/windows/main/Eduarda-Android.zip), extraia e instale `Eduarda.apk`. Leia o QR Code dentro do app ou cole o link. O aplicativo 3.0 tem seu próprio menu antigo. O APK é para uso pessoal e usa chave de teste que pode mudar entre compilações. Se o Android recusar a atualização por assinatura, use o navegador para manter o app anterior e seus favoritos. Desinstalar o APK apaga os dados locais.
+4. Se preferir o app, baixe e instale [Eduarda.apk](https://github.com/lucasdecmedina-ui/eduardamascote/releases/download/v3.1.0/Eduarda.apk). Se precisar do [ZIP para Android](https://github.com/lucasdecmedina-ui/eduardamascote/releases/download/v3.1.0/Eduarda-Android.zip), extraia o APK antes de instalar. Leia o QR Code dentro do app ou cole o link. O aplicativo 3.0 tem seu próprio menu antigo. O APK é para uso pessoal e usa chave de teste que pode mudar entre compilações. Se o Android recusar a atualização por assinatura, use o navegador para manter o app anterior e seus favoritos. Desinstalar o APK apaga os dados locais.
 
 ### Armário
 
