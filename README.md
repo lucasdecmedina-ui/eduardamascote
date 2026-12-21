@@ -1,27 +1,33 @@
-# Eduarda 3.2 • Windows e Android
+# Eduarda 3.3 • Windows e Android
 
 ### Como atualizar no Windows x64
 
-1. Feche a mascote anterior e abra [Atualizar-Eduarda-3.2.exe](https://github.com/lucasdecmedina-ui/eduardamascote/releases/download/v3.2.0/Atualizar-Eduarda-3.2.exe). Confira o caminho e clique em **Sim**. O programa instala a mascote em `Documentos\eduarda\EduardaMascote.exe` e abre a nova versão. Se já existir uma versão anterior reconhecida nesse caminho, o instalador guarda uma cópia com extensão `.bak`. Os looks e as outras pastas são preservados. Se o seu atalho antigo apontava para outra pasta, use o novo executável. O atualizador e a mascote não têm assinatura digital.
-2. Se preferir a versão portátil, extraia [EduardaMascote-Windows.zip](https://github.com/lucasdecmedina-ui/eduardamascote/releases/download/v3.2.0/EduardaMascote-Windows.zip) em outra pasta e abra `EduardaMascote.exe`. As duas versões já incluem o .NET 8 e as cinco cartelas com 216 quadros, incluindo 24 poses da queda e do pouso. A mascote também tenta salvar as cartelas em `Documentos\eduarda\Cartelas\3.2`. Use **Cartelas → Usar cartelas 3.2** para restaurar o conjunto padrão depois de importar desenhos mais antigos.
+1. Feche a mascote anterior e abra [Atualizar-Eduarda-3.3.exe](https://github.com/lucasdecmedina-ui/eduardamascote/releases/download/v3.3.0/Atualizar-Eduarda-3.3.exe). Confira o caminho e clique em **Sim**. O programa instala a mascote em `Documentos\eduarda\EduardaMascote.exe` e abre a nova versão. Se já existir uma versão anterior reconhecida nesse caminho, o instalador guarda uma cópia com extensão `.bak`. Os looks e as outras pastas são preservados. Se o seu atalho antigo apontava para outra pasta, use o novo executável. O atualizador e a mascote não têm assinatura digital.
+2. Se preferir a versão portátil, extraia [EduardaMascote-Windows.zip](https://github.com/lucasdecmedina-ui/eduardamascote/releases/download/v3.3.0/EduardaMascote-Windows.zip) em outra pasta e abra `EduardaMascote.exe`. As duas versões já incluem o .NET 8 e as cinco cartelas de animação com 216 quadros (24 de queda e pouso) e as quatro cartelas de roupas com 60 peças. A mascote também tenta salvar as cartelas em `Documentos\eduarda\Cartelas\3.3`. Use **Cartelas → Usar cartelas 3.3** para restaurar o conjunto padrão depois de importar desenhos mais antigos.
 
 ### Conectar o celular
 
-O app Android 3.1 continua compatível. Se já tiver essa versão, basta refazer a conexão.
+Para ver as miniaturas e os looks novos, use o painel pelo navegador ou instale o APK 3.3 com a mascote 3.3 aberta. O APK antigo mantém o menu da versão que foi instalada.
 
 1. No mesmo Wi-Fi privado, clique com o botão direito na mascote e escolha **Conectar celular**. Escaneie o QR Code com a câmera do celular para abrir o painel atualizado pelo navegador. Fechar a mascote ou desconectar a sessão invalida o link.
-2. Se preferir o app, baixe e instale [Eduarda.apk](https://github.com/lucasdecmedina-ui/eduardamascote/releases/download/v3.1.0/Eduarda.apk). Se precisar do [ZIP para Android](https://github.com/lucasdecmedina-ui/eduardamascote/releases/download/v3.1.0/Eduarda-Android.zip), extraia o APK antes de instalar. Leia o QR Code dentro do app ou cole o link. O aplicativo 3.0 tem seu próprio menu antigo. O APK é para uso pessoal e usa chave de teste que pode mudar entre compilações. Se o Android recusar a atualização por assinatura, use o navegador para manter o app anterior e seus favoritos. Desinstalar o APK apaga os dados locais.
+2. Se preferir o app, baixe e instale [Eduarda.apk](https://github.com/lucasdecmedina-ui/eduardamascote/releases/download/v3.3.0/Eduarda.apk). Se precisar do [ZIP para Android](https://github.com/lucasdecmedina-ui/eduardamascote/releases/download/v3.3.0/Eduarda-Android.zip), extraia o APK antes de instalar. Leia o QR Code dentro do app ou cole o link. O APK é para uso pessoal e usa chave de teste que pode mudar entre compilações. Se o Android recusar a atualização por assinatura, use o navegador para manter o app anterior e seus favoritos. Desinstalar o APK apaga os dados locais.
 
 ### Armário
 
 No Windows, clique com o botão direito na Eduarda ou no ícone dela perto do relógio e abra **Armário…**. Escolha as peças e use as setas para conferir sete poses, incluindo **Na folhinha**. Clique em **Vestir a Eduarda** para aplicar. **Salvar look** guarda até seis favoritos locais no computador, separados dos favoritos do celular. O armário do PC funciona sem Wi-Fi.
 
-![Cinco looks em doze poses da mascote com cabelo liso](Provador.jpg)
+![Armário do Windows com miniaturas e atalhos](Armario-3.3.jpg)
+
+A **Coleção Y2K** oferece quatro combinações prontas. **Pop** e **Skate** usam a baby tee de estrela com saia plissada ou calça cargo jeans. **Renda** e **Urbana** usam o tomara que caia com laço. Escolha o conjunto e personalize cada parte. Ao trocar de modelo, a peça vem na cor da cartela. Você pode mudar a cor em seguida.
+
+As quatro novas cartelas têm 15 blusas, 5 vestidos, 16 partes de baixo, 12 calçados, 7 acessórios de cabeça e 5 meias. As imagens são encaixadas nos desenhos existentes. Mãos, cabelo, objetos e a Chanel podem encobrir as roupas. Nas poses sentadas ou de perfil, estampas e barras se ajustam ao espaço visível. Uma calça comprida cobre as meias.
+
+![Nove combinações em dez poses do provador](Looks-3.3.jpg)
 
 - **Blusas** reúne camisas, tomara que caia e modelos Bad girl 2000 com estrela, borboleta, zebra e baby tee.
 - **Vestidos** inclui cinco modelos. Ao selecionar calça ou saia, a mascote volta à blusa básica. O vestido usa uma única cor e guarda a escolha anterior da parte de baixo.
 - **Calças e saias**, **Meias** e **Calçados** permitem combinar cada peça e cor. **Acessórios** inclui chapéus, óculos, presilha, brinco e flor.
-- No celular, toque em **De pé**, **Andando**, **Sentada**, **Dançando**, **Chanel** ou **Acenando** para testar o look em seis poses. **Vestir no PC** aplica e salva a roupa no computador. **Salvar look** mantém os seis favoritos mais recentes no dispositivo e navegador usados.
+- No celular, toque em **De pé**, **Andando**, **Sentada**, **Dançando**, **Chanel**, **Acenando** ou **Folhinha** para testar o look em sete poses. **Vestir no PC** aplica e salva a roupa no computador. **Salvar look** mantém os seis favoritos mais recentes no dispositivo e navegador usados.
 - O desenho preserva partes do corpo e objetos em primeiro plano. Algumas peças ficam parcialmente escondidas em poses sentadas e os óculos do gesto Like a boss têm prioridade.
 
 ### Painel
@@ -43,4 +49,4 @@ As fotos originais não fazem parte deste projeto. O painel usa HTTP na rede loc
 
 ### Desenvolvimento
 
-O fluxo da aba Actions produz os dois pacotes. Windows requer .NET 8 SDK. No Android, use JDK 17, SDK 35 e Gradle 8.9. Os testes do Windows incluem leitura das cinco folhas, simulação de quedas a 30, 60 e 144 Hz, substituição do executável com cópia de segurança em pasta de teste, comparação de pixels do provador e da mascote, cenas, cliques, queda, renderização do provador, QR Code e validação de mensagens locais. A compilação Android confere a assinatura do APK e compara o HTML interno com o painel do PC.
+O fluxo da aba Actions produz os dois pacotes. Windows requer .NET 8 SDK. No Android, use JDK 17, SDK 35 e Gradle 8.9. Os testes do Windows incluem leitura das nove cartelas, simulação de quedas a 30, 60 e 144 Hz, substituição do executável com cópia de segurança em pasta de teste, comparação de pixels do provador e da mascote, cenas, cliques, queda, renderização do provador, QR Code e validação de mensagens locais. A compilação Android confere a assinatura do APK e compara o HTML interno com o painel do PC.

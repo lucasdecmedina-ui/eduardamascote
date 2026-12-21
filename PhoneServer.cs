@@ -76,7 +76,13 @@ internal sealed class PhoneServer : IDisposable
         }
         string requested="";
         server.wardrobe=(path,look)=>{requested=path;return Task.FromResult("{\"ok\":true}");};
-        foreach(string previewPose in new[]{"walk","sit","dance","chanel","wave","unknown"})
+        foreach(string catalogVersion in new[]{"","33"})
+        {
+            using var cur=new StringContent(JsonSerializer.Serialize(new {key=server.key,catalog=catalogVersion}),Encoding.UTF8,"application/json");
+            using var res=await http.PostAsync(new Uri(page,"/current"),cur);
+            if(!res.IsSuccessStatusCode||requested!=(catalogVersion=="33"?"/catalog":"/current"))return false;
+        }
+        foreach(string previewPose in new[]{"walk","sit","dance","chanel","wave","folha","unknown"})
         {
             using var data=new StringContent(JsonSerializer.Serialize(new {key=server.key,look=new[]{16,2,12,0,10,3,0,0,1,5,2,15},pose=previewPose}),Encoding.UTF8,"application/json");
             using var preview=await http.PostAsync(new Uri(page,"/preview"),data);
@@ -171,8 +177,9 @@ internal sealed class PhoneServer : IDisposable
             }
             try
             {
-                if(path=="/preview" && Read("pose") is "walk" or "sit" or "dance" or "chanel" or "wave")
+                if(path=="/preview" && Read("pose") is "walk" or "sit" or "dance" or "chanel" or "wave" or "folha")
                     path="/"+Read("pose");
+                if(path=="/current"&&Read("catalog")=="33")path="/catalog";
                 var result=await wardrobe(path,values);
                 await Reply(stream,200,"application/json",result,ct);
             }

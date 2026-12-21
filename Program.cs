@@ -254,7 +254,7 @@ internal sealed class MascotWindow : Window
         Item("Conectar celular (mesmo Wi-Fi)", ConnectPhone);
         Item("Desconectar celular", () => { phone?.Dispose(); phone=null; pending=null; });
         var art=Group("Cartelas");
-        Item("Usar cartelas 3.2", BuiltIn,art);
+        Item("Usar cartelas 3.3", BuiltIn,art);
         Item("Importar cartelas antigas nesta sessão…", ImportSprite,art);
         Item("Colar imagem da área de transferência", Paste,art);
         Item("Abrir pasta das cartelas", OpenAlbum,art);
@@ -338,7 +338,7 @@ internal sealed class MascotWindow : Window
     private int Use(BitmapSource sheet)
     {
         if(Extras.IsEmbeddedArt(sheet))
-            throw new InvalidDataException("Essa cartela já vem na versão 3.2. Para recuperar as poses da 2.0, selecione Eduarda-96.png ou os dois arquivos Movimentos e Brincadeiras.");
+            throw new InvalidDataException("Essa cartela já vem na versão 3.3. Para recuperar as poses da 2.0, selecione Eduarda-96.png ou os dois arquivos Movimentos e Brincadeiras.");
         int kind=Atlas.Identify(sheet);
         var contents=Atlas.Slice(sheet,kind);
         switch(kind)
@@ -1026,15 +1026,20 @@ internal sealed class MascotWindow : Window
         => Dispatcher.InvokeAsync(()=>
         {
             if(phone==null||frames.Length==0)throw new InvalidOperationException();
-            int pose=path switch{"/walk"=>8,"/sit"=>37,"/dance"=>74,"/chanel"=>47,"/wave"=>183,_=>0};
+            int pose=path switch{"/walk"=>8,"/sit"=>37,"/dance"=>74,"/chanel"=>47,"/folha"=>199,"/wave"=>183,_=>0};
             var outfit=values==null?closet.Current:Wardrobe.Normalize(values);
             if(path=="/dress")
             {
                 Wear(outfit);
                 armario?.SelectLook(outfit);
             }
-            var avatar=Convert.ToBase64String(Wardrobe.Preview(pose<96?frames[pose]:Extras.Frames[pose-96],outfit,pose));
-            return System.Text.Json.JsonSerializer.Serialize(new {look=outfit,avatar,wardrobeVersion=31,full=mainArt!=null&&funArt!=null});
+            var avatar=Convert.ToBase64String(Wardrobe.Preview(OutfitSource(pose),outfit,pose));
+            var pieces=path=="/catalog"?Catalog.Miniatures():null;
+            if(path=="/current"&&(outfit[0]>=19||outfit[2]>=13))
+            {
+                outfit=outfit.ToArray();if(outfit[0]>=19)outfit[0]=7;if(outfit[2]>=13)outfit[2]=outfit[2]==13?3:8;
+            }
+            return System.Text.Json.JsonSerializer.Serialize(new {look=outfit,avatar,pieces,wardrobeVersion=33,full=mainArt!=null&&funArt!=null});
         }).Task;
 
     private void CheckGlide()

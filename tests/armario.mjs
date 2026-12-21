@@ -10,7 +10,7 @@ const test=async ()=>{
 const list={},data={looks:JSON.stringify([[0,2,4,0,0,1,0,0,0,2]])},timers=new Map(),sent=[];let tid=0;
 function el(id){return {id,hidden:false,value:"",textContent:"",style:{},classList:{remove(){},add(){},toggle(){}},children:[],append(...nodes){this.children.push(...nodes)},setAttribute(){},replaceChildren(){this.children=[]}}}
 const doc={getElementById:id=>list[id]??(list[id]=el(id)),querySelectorAll:()=>[],createElement:el,createTextNode:t=>t};
-const localStorage={getItem:k=>data[k],setItem:(k,v)=>data[k]=v}; const win={scrollTo(){},EduardaAndroid:{scan(){},send(id,url,route,raw){let v=JSON.parse(raw);sent.push([route,v]);win.reply(id,200,JSON.stringify({look:v.look||Array(12).fill(0),avatar:"test",full:true}))}}};
+const localStorage={getItem:k=>data[k],setItem:(k,v)=>data[k]=v}; const win={scrollTo(){},EduardaAndroid:{scan(){},send(id,url,route,raw){let v=JSON.parse(raw);sent.push([route,v]);win.reply(id,200,JSON.stringify({look:v.look||Array(12).fill(0),avatar:"test",full:true,wardrobeVersion:33,pieces:"dGVzdA=="}))}}};
 const js=load("Painel.html").split("<script>")[1].split("</script>")[0];
 const run=Function('window','document','localStorage','setTimeout','clearTimeout',js+';return {tab,send,connect,choose,actions,wardrobe,groups,limits,getLook:()=>look,getFavorites:()=>favorites};');
 let api=run(win,doc,localStorage,(f,d)=>{timers.set(++tid,[f,d]);return tid},i=>timers.delete(i));
@@ -19,6 +19,9 @@ for(const a of api.actions.flatMap(v=>v[1]))await api.send(a[0]);
 api.tab('closet');
 if(api.getFavorites()[0].length!==12||api.getFavorites()[0][9]!==0)throw Error("migration");
 const click=(id,index)=>list[id].children[index].onclick();
+for(let i=0;i<4;i++){
+ click("featured",i);const v=api.getLook();if(v[0]!==[10,10,8,8][i]||v[2]!==[3,8,3,8][i])throw Error("featured");
+}
 const limits=JSON.parse('['+load('Wardrobe.cs').match(/Limits=\{([^}]+)\}/)[1]+']');
 if(api.limits.join()!=limits.join())throw Error('limits');
 let total=0,items=0;
@@ -29,6 +32,7 @@ for(const [idx,[group,names]] of api.groups.entries()){
     for(const [n,[id,title]] of model.entries()){
       click('items',n);
       if(api.getLook()[part]!==id)throw Error('select '+name+' '+title);
+      if((part<=4||((part===6||part===10)&&id))&&list.items.children[n].children.length<2)throw Error("miniature missing "+name);
       items++;
       for(let i=0;i<Math.max(1,list.palette.children.length);i++){
         if(!list.dyes.hidden){click('palette',i);if(api.getLook()[dye]!==i)throw Error("palette");}
@@ -40,14 +44,14 @@ for(const [idx,[group,names]] of api.groups.entries()){
 }
 click('category',1);click('items',2);click('category',2);click('lines',1);click('items',2);
 if(api.getLook()[0]!==0||api.getLook()[2]!==4)throw Error('dress to skirt');
-for(let i=0;i<6;i++){click('poses',i);for(let [t,[f,d]] of timers)if(d===135){timers.delete(t);await f()}}
+for(let i=0;i<7;i++){click('poses',i);for(let [t,[f,d]] of timers)if(d===135){timers.delete(t);await f()}}
 const poses=sent.filter(([k])=>k==="preview").map(([,m])=>m.pose);
 for(let i=0;i<16;i++){click('category',1);click('items',0);click('palette',i);list.save.onclick()}
 if(api.getFavorites().length!==6)throw Error("max");
 list.reset.onclick();if(api.getLook().some(Boolean))throw Error("reset");
 const known=sent.filter(v=>v[0]==='message').map(r=>r[1].mood);
 if(known.length!==27 || known.some(m=>!load("PhoneServer.cs").includes('"'+m+'"')))throw Error("reaction mismatch");
-if(poses.join()!==",walk,sit,dance,chanel,wave")throw Error("poses");
+if(poses.join()!==",walk,sit,dance,chanel,wave,folha")throw Error("poses");
 if(total<900)throw Error("colour controls");
 return {reactions:known.length,unknown:known.filter(m=>!load('PhoneServer.cs').includes('"'+m+'"')),panels:api.groups.length,sub:Object.keys(api.wardrobe).length,items,total,poses}
 }
