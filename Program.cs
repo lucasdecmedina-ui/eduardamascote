@@ -255,7 +255,7 @@ internal sealed class MascotWindow : Window
         Item("Conectar celular (mesmo Wi-Fi)", ConnectPhone);
         Item("Desconectar celular", () => { phone?.Dispose(); phone=null; pending=null; });
         var art=Group("Cartelas");
-        Item("Usar cartelas 3.5 • Chibi original", ()=>{BuiltIn();SelectModel(false,true);},art);
+        Item("Usar cartelas 3.6 • Chibi original", ()=>{BuiltIn();SelectModel(false,true);},art);
         Item("Importar cartelas antigas nesta sessão…", ImportSprite,art);
         Item("Colar imagem da área de transferência", Paste,art);
         Item("Abrir pasta das cartelas", OpenAlbum,art);
@@ -341,7 +341,7 @@ internal sealed class MascotWindow : Window
     private int Use(BitmapSource sheet)
     {
         if(Extras.IsEmbeddedArt(sheet))
-            throw new InvalidDataException("Essa cartela já vem na versão 3.5. Para recuperar as poses da 2.0, selecione Eduarda-96.png ou os dois arquivos Movimentos e Brincadeiras.");
+            throw new InvalidDataException("Essa cartela já vem na versão 3.6. Para recuperar as poses da 2.0, selecione Eduarda-96.png ou os dois arquivos Movimentos e Brincadeiras.");
         int kind=Atlas.Identify(sheet);
         var contents=Atlas.Slice(sheet,kind);
         switch(kind)
@@ -1029,7 +1029,7 @@ internal sealed class MascotWindow : Window
         => Dispatcher.InvokeAsync(()=>
         {
             if(phone==null||frames.Length==0)throw new InvalidOperationException();
-            int pose=path switch{"/walk"=>8,"/sit"=>37,"/dance"=>74,"/chanel"=>47,"/folha"=>199,"/wave"=>183,_=>0};
+            int pose=path switch{"/walk"=>7,"/sit"=>37,"/dance"=>77,"/chanel"=>47,"/folha"=>201,"/wave"=>183,_=>0};
             var outfit=values==null?closet.Current:Wardrobe.Normalize(values);
             if(path=="/dress")
             {
@@ -1042,7 +1042,7 @@ internal sealed class MascotWindow : Window
             {
                 outfit=outfit.ToArray();if(outfit[0]>=19)outfit[0]=7;if(outfit[2]>=13)outfit[2]=outfit[2]==13?3:8;
             }
-            return System.Text.Json.JsonSerializer.Serialize(new {look=outfit,avatar,pieces,wardrobeVersion=33,full=mainArt!=null&&funArt!=null});
+            return System.Text.Json.JsonSerializer.Serialize(new {look=outfit,avatar,pieces,wardrobeVersion=33,modular=true,full=mainArt!=null&&funArt!=null});
         }).Task;
 
     private void CheckGlide()
@@ -1128,8 +1128,8 @@ internal sealed class MascotWindow : Window
         Record(Mood.Wave,18,new int[12]);
         var star=(int[])Catalog.Featured[0].Clone();star[8]=0;
         Record(Mood.Walk,16,star);
-        Record(Mood.Dance,20,star);
-        Record(Mood.Dog,30,new[]{11,0,12,0,5,0,0,0,1,0,2,0});
+        Record(Mood.Dance,20,Catalog.Featured[3]);
+        Record(Mood.Dog,30,Catalog.Featured[1]);
         Record(Mood.Fall,34,new[]{6,7,6,6,3,2,0,0,0,0,0,0});
         using var stream=new MemoryStream();
         gif.Save(stream);var bytes=stream.ToArray();

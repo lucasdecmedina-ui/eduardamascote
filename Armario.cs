@@ -41,11 +41,16 @@ internal sealed class Armario : Window
             new("Chapéus",6,7,new (int,string)[]{(0,"Sem chapéu"),(1,"Boné"),(2,"Gorro"),(3,"Chapéu"),(4,"Orelhinhas"),(5,"Laço"),(6,"Fone"),(7,"Coroa")}),
             new("Óculos",8,-1,new (int,string)[]{(0,"Sem óculos"),(1,"Redondos"),(2,"Dourados"),(3,"Rosa"),(4,"Escuros"),(5,"Lilás")}),
             new("Detalhes",9,7,new (int,string)[]{(0,"Sem detalhe"),(1,"Presilha"),(3,"Coração"),(4,"Brinco"),(5,"Flor")})
+        }),
+        new("Y2K",new Rack[]{
+            new("Blusas",0,1,new (int,string)[]{(10,"Estrela pop"),(11,"Borboleta"),(6,"Polo azul"),(1,"Coração")}),
+            new("Parte de baixo",2,3,new (int,string)[]{(3,"Plissada"),(8,"Cargo índigo"),(6,"Jeans estrela"),(4,"Saia xadrez")}),
+            new("Calçados",4,5,new (int,string)[]{(5,"Tênis preto"),(2,"Coturno"),(3,"Tênis rosa"),(11,"Sapatilha")})
         })
     };
     private static readonly string[] Shades={"Preto","Creme","Rosa","Framboesa","Roxo","Lavanda","Azul","Céu","Verde","Menta","Amarelo","Laranja","Caramelo","Cinza","Vermelho","Marinho"};
     private static readonly (int Frame,string Name)[] Views={
-        (0,"De pé"),(8,"Andando"),(37,"Sentada"),(74,"Dançando"),(47,"Chanel"),(183,"Acenando"),(199,"Na folhinha")
+        (0,"De pé"),(7,"Andando"),(37,"Sentada"),(77,"Dançando"),(47,"Chanel"),(183,"Acenando"),(201,"Na folhinha")
     };
     private static readonly string FileName=Path.Combine(Album.Home,"looks-pc.json");
     private static readonly ControlTemplate ButtonSkin=(ControlTemplate)XamlReader.Parse("""
@@ -66,9 +71,11 @@ internal sealed class Armario : Window
     private readonly Func<int,ImageSource> source;
     private readonly Action<int[]> apply;
     private readonly Wardrobe preview=new();
-    private readonly Image display=new(){Width=250,Height=251,Stretch=Stretch.Uniform};
+    private readonly Image display=new(){Width=250,Height=238,Stretch=Stretch.Uniform};
     private readonly Button glasses;
     private int lastPair=1;
+    private bool enlarge,compare;
+    private readonly Button zoomButton,compareButton;
     private readonly TextBlock poseLabel=Label("",13);
     private readonly TextBlock state=Label("",12);
     private readonly StackPanel editor=new();
@@ -95,7 +102,7 @@ internal sealed class Armario : Window
     }
     internal Armario(int[] current,Func<int,ImageSource> get,Action<int[]> commit,bool loadSaved=true)
     {
-        Title="Armário da Eduarda  •  3.5";WindowStartupLocation=WindowStartupLocation.CenterScreen;
+        Title="Armário da Eduarda  •  3.6";WindowStartupLocation=WindowStartupLocation.CenterScreen;
         Background=Ink("fff9f6");FontFamily=new FontFamily("Segoe UI");UseLayoutRounding=true;
         Width=Math.Min(808,SystemParameters.WorkArea.Width); Height=Math.Min(699,SystemParameters.WorkArea.Height);
         ResizeMode=ResizeMode.CanMinimize;Topmost=true;
@@ -110,12 +117,12 @@ internal sealed class Armario : Window
         canvas.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(252)});
         canvas.ColumnDefinitions.Add(new ColumnDefinition());
         var left=new StackPanel();
-        var header=Label("Armário da Eduarda",23,true);header.Margin=new Thickness(2,0,0,13);
+        var header=Label("Armário da Eduarda",23,true);header.Margin=new Thickness(2,0,0,8);
         left.Children.Add(header);
         var stage=new StackPanel();
         RenderOptions.SetBitmapScalingMode(display,BitmapScalingMode.HighQuality);
         stage.Children.Add(display);
-        var turns=new DockPanel{Margin=new Thickness(8,2,8,9)};
+        var turns=new DockPanel{Margin=new Thickness(8,1,8,6)};
         var prev=Key("‹",()=>Move(-1));var next=Key("›",()=>Move(1));
         prev.ToolTip="Pose anterior";next.ToolTip="Próxima pose";
         prev.FontSize=next.FontSize=17;prev.Padding=next.Padding=new Thickness(12,2,12,3);
@@ -128,6 +135,12 @@ internal sealed class Armario : Window
             if(look[8]!=0){lastPair=look[8];look[8]=0;}else look[8]=lastPair;
             Refresh();PaintEditor();
         });
+        var detail=new UniformGrid{Columns=2};
+        zoomButton=Key("Ampliar",()=>ToggleZoom());
+        compareButton=Key("Ver original",()=>ToggleCompare());
+        foreach(var b in new[]{zoomButton,compareButton}){b.Padding=new Thickness(1,3,1,3);b.FontSize=12;detail.Children.Add(b);}
+        left.Children.Add(detail);
+        glasses.MinHeight=30;glasses.Padding=new Thickness(3);
         left.Children.Add(glasses);
         TitleRow(left,"Meus looks no PC");
         left.Children.Add(favorites);left.Children.Add(Key("♡  Salvar look",Save));
@@ -136,8 +149,9 @@ internal sealed class Armario : Window
         Grid.SetColumn(side,1);canvas.Children.Add(side);
         var footer=new StackPanel();DockPanel.SetDock(footer,Dock.Bottom);side.Children.Add(footer);
         state.Margin=new Thickness(5,5,5,4);state.Foreground=Ink("8e4363");footer.Children.Add(state);
-        var buttons=new UniformGrid{Columns=2};
+        var buttons=new UniformGrid{Columns=3};
         buttons.Children.Add(Key("Sortear look",Randomize));
+        buttons.Children.Add(Key("Salvar PNG",ExportPng));
         buttons.Children.Add(Key("Roupa original",()=>SelectLook(new int[12])));
         footer.Children.Add(buttons);
         var wear=Key("Vestir a Eduarda",Commit);wear.MinHeight=43;wear.FontSize=15;
@@ -146,7 +160,7 @@ internal sealed class Armario : Window
         var collection=new StackPanel();
         var label=Label("Coleção Y2K   ·   Looks prontos",14,true);label.Margin=new Thickness(4,4,4,4);collection.Children.Add(label);
         var picks=new UniformGrid{Columns=4,Margin=new Thickness(0,2,0,9)};
-        string[] titles={"Pop","Skate","Renda","Urbana"};
+        var titles=Modular.Names;
         for(int k=0;k<4;k++)
         {
             var style=Catalog.Featured[k];var model=new Wardrobe();model.Set(style,false);
@@ -164,17 +178,40 @@ internal sealed class Armario : Window
         PreviewKeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Escape)Close();};
         DrawSaved();SelectLook(look);
     }
+    private void ToggleZoom()
+    {
+        enlarge=!enlarge;zoomButton.Content=enlarge?"Corpo inteiro":"Ampliar";DrawPose();
+    }
+    private void ToggleCompare()
+    {
+        compare=!compare;compareButton.Content=compare?"Ver look":"Ver original";DrawPose();
+    }
+    private void ExportPng()
+    {
+        int n=Views[pose].Frame;
+        var box=new Microsoft.Win32.SaveFileDialog{FileName="Eduarda-"+n+".png",Filter="Imagem PNG|*.png",OverwritePrompt=true};
+        if(box.ShowDialog(this)!=true)return;
+        try{
+            var png=Wardrobe.Preview(source(n),compare?new int[12]:look,n);
+            File.WriteAllBytes(box.FileName,png);state.Text="PNG salvo com fundo transparente.";
+        }
+        catch(Exception e){state.Text=e.Message;}
+    }
     private void Move(int step){pose=(pose+step+Views.Length)%Views.Length;DrawPose();}
     private void DrawPose()
     {
         var (n,title)=Views[pose];poseLabel.Text=title;
         if(Doll.BuiltIn(source(n),n))
         {
-            int skip=look[6]==0?26:0;
-            display.Source=new CroppedBitmap(Doll.Render(n,look,2),new Int32Rect(54,skip*2,372,444-skip*2));
+            var active=compare?new int[12]:look;
+            int skip=active[6]==0?26:0;
+            var sprite=Doll.Render(n,active,2);
+            if(enlarge)display.Source=new CroppedBitmap(sprite,new Int32Rect(112,196,250,248));
+            else if(n==201)display.Source=Effects.WithLeaf(sprite,2);
+            else display.Source=new CroppedBitmap(sprite,new Int32Rect(38,skip*2,404,444-skip*2));
             return;
         }
-        var img=preview.Frame(source(n),n);
+        var img=compare?source(n):preview.Frame(source(n),n);
         if(img is BitmapSource b && b.PixelWidth==240)
         {
             int extra=b.PixelHeight==222 && look[6]==0?22:0;
@@ -191,10 +228,10 @@ internal sealed class Armario : Window
             {
                 var empty=Label("♡",17);empty.HorizontalAlignment=HorizontalAlignment.Center;empty.Foreground=Ink("c7a8b7");
                 favorites.Children.Add(new Border{Child=empty,CornerRadius=new CornerRadius(10),Margin=new Thickness(3),
-                    Background=Ink("f6ebef"),Height=64});continue;
+                    Background=Ink("f6ebef"),Height=54});continue;
             }
             var v=saved[i];var still=new Wardrobe();still.Set(v,false);
-            var pic=new Image{Source=still.Frame(source(0),0),Height=62};
+            var pic=new Image{Source=still.Frame(source(0),0),Height=52};
             var card=Key(pic,()=>SelectLook(v));card.Padding=new Thickness(0);card.ToolTip="Look "+(i+1);
             favorites.Children.Add(card);
         }
@@ -224,7 +261,7 @@ internal sealed class Armario : Window
     }
     internal void SelectLook(int[] values)
     {
-        look=Wardrobe.Normalize(values);OpenSection(Dress?1:0);Refresh();
+        look=Wardrobe.Normalize(values);OpenSection(Dress?1:6);Refresh();
     }
     private void OpenSection(int index)
     {
@@ -233,6 +270,7 @@ internal sealed class Armario : Window
     }
     private void Refresh()
     {
+        compare=false;compareButton.Content="Ver original";
         state.Text="Confira a prévia e clique em Vestir a Eduarda.";
         glasses.Content=look[8]==0?"Colocar óculos":"Tirar óculos";
         preview.Set(look,false);DrawPose();
@@ -245,15 +283,16 @@ internal sealed class Armario : Window
     }
     private void PaintEditor()
     {
-        editor.Children.Clear();var nav=new UniformGrid{Columns=3};
-        for(int i=0;i<Sections.Length;i++)
+        editor.Children.Clear();var nav=new UniformGrid{Columns=4};
+        foreach(int i in new[]{6,0,2,4,1,3,5})
         {
             int idx=i;var b=Key(Sections[i].Name,()=>OpenSection(idx),idx==section);
             b.Padding=new Thickness(2,8,2,8);
             if(idx==section){b.Background=Ink("472942");b.Foreground=Brushes.White;}
             nav.Children.Add(b);
         }
-        editor.Children.Add(nav);
+        var mix=Key("Misturar Y2K",()=>SelectLook(Modular.Mix(look)));mix.Padding=new Thickness(1,5,1,5);mix.Foreground=Ink("a32053");
+        nav.Children.Add(mix);editor.Children.Add(nav);
         var racks=Sections[section].Racks;var rack=racks[sub];
         if(racks.Length>1)
         {
@@ -314,6 +353,6 @@ internal sealed class Armario : Window
         foreach(var item in Catalog.Featured)SelectLook(item);
         SelectLook(Catalog.Featured[0]);
         for(int i=0;i<Views.Length;i++)Move(1);
-        Commit();
+        ToggleCompare();ToggleZoom();Move(-1);ToggleZoom();Move(1);ToggleCompare();Commit();
     }
 }

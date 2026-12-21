@@ -107,6 +107,17 @@ internal sealed class Effects : FrameworkElement
     private bool painted;
     private static readonly Pen Rope = new(Cord,1.9);
     private static readonly Pen Stitch = new(Ink("#F2C786"),.72);
+    internal static BitmapSource WithLeaf(BitmapSource body,int zoom)
+    {
+        var visual=new DrawingVisual();
+        using(var d=visual.RenderOpen()){
+            var layer=new Effects{Opening=1,LeftHand=new Point(89,149),RightHand=new Point(161,150)};
+            layer.DrawLeaf(d,zoom);
+            d.DrawImage(body,new Rect(6*zoom,30*zoom,240*zoom,222*zoom));
+        }
+        var still=new RenderTargetBitmap(252*zoom,252*zoom,96,96,PixelFormats.Pbgra32);
+        still.Render(visual);still.Freeze();return still;
+    }
     private void DrawLeaf(DrawingContext dc,double k)
     {
         if(k<=0 || Opening<=.001)return;

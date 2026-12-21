@@ -26,7 +26,8 @@ internal static class Extras
     }
     internal static bool IsEmbeddedArt(BitmapSource image)
     {
-        if(image.PixelWidth==1536 && image.PixelHeight==1024)return true;
+        if(image.PixelWidth==1536 && image.PixelHeight==1024 ||
+            image.PixelWidth==1920 && image.PixelHeight==1972)return true;
         if(image.PixelWidth!=1086 || image.PixelHeight!=1448)return false;
         var bytes=Sample(image);
         return Samples.Any(s=>s!=null && s.SequenceEqual(bytes));
@@ -57,11 +58,11 @@ internal static class Extras
         }
     }
 
-    internal static string Folder=>Path.Combine(Album.Art,"3.5");
+    internal static string Folder=>Path.Combine(Album.Art,"3.6");
     internal static void Organize()
     {
         foreach(string dir in new[]{Folder,Bundle})
-        foreach(string name in Sheets.Append(Glide.Name).Concat(Catalog.Files).Concat(Doll.Sheets))
+        foreach(string name in Sheets.Append(Glide.Name).Concat(Catalog.Files).Concat(Doll.Sheets).Append("Modular.png").Concat(Modular.Files))
         {
             try
             {

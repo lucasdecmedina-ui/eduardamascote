@@ -1,46 +1,42 @@
-# Eduarda 3.5 • Windows e Android
+# Eduarda 3.6 • Windows e Android
 
-A chibi original voltou. O rosto, o cabelo, as expressões e os gestos são os quadros desenhados da versão 3.3. As roupas acompanham essas poses. O armário e os comandos de óculos continuam disponíveis no PC e no celular.
+O armário ganhou quatro looks que você pode desmontar e combinar. As blusas, partes de baixo e calçados Y2K acompanham as poses da chibi original. A Eduarda continua com o mesmo rosto, cabelo, expressões e gestos.
 
-![Aceno, caminhada, dança, abraço na Chanel e descida com a folha](Eduarda-3.5.gif)
+![Eduarda em movimento com as roupas do armário](Eduarda-3.6.gif)
 
-![A Eduarda com a roupa original e com três looks nas mesmas poses](Chibi-3.5.jpg)
+![Estrela pop, Borboleta, Céu azul e Cereja em sete poses da mascote](Looks-3.6.jpg)
 
 ### Como atualizar no Windows x64
 
-1. Feche a mascote anterior e abra [Atualizar-Eduarda-3.5.exe](https://github.com/lucasdecmedina-ui/eduardamascote/releases/download/v3.5.0/Atualizar-Eduarda-3.5.exe). Confira o caminho e clique em **Sim**. O programa instala a mascote em `Documentos\eduarda\EduardaMascote.exe` e abre a nova versão. Se já existir uma versão anterior reconhecida nesse caminho, o instalador guarda uma cópia com extensão `.bak`. Os looks e as outras pastas são preservados. Se o seu atalho antigo apontava para outra pasta, use o novo executável. O atualizador e a mascote não têm assinatura digital.
-2. Se preferir a versão portátil, extraia [EduardaMascote-Windows.zip](https://github.com/lucasdecmedina-ui/eduardamascote/releases/download/v3.5.0/EduardaMascote-Windows.zip) em outra pasta e abra `EduardaMascote.exe`. As duas versões já incluem o .NET 8 e as cinco cartelas de animação com 216 quadros (24 de queda e pouso) e quatro cartelas de roupas com 60 peças, além de Eduarda-Y2K.png e Objetos.png. A mascote também tenta salvar as cartelas em `Documentos\eduarda\Cartelas\3.5`. A mascote carrega as cartelas embutidas. Não é preciso importar nenhum PNG. Se você importou uma cartela antiga, clique em **Cartelas → Usar cartelas 3.5 • Chibi original**.
+1. Feche a mascote anterior e abra [Atualizar-Eduarda-3.6.exe](https://github.com/lucasdecmedina-ui/eduardamascote/releases/download/v3.6.0/Atualizar-Eduarda-3.6.exe). Confira o caminho e clique em **Sim**. O programa instala a mascote em `Documentos\eduarda\EduardaMascote.exe` e abre a nova versão. Se já existir uma versão anterior reconhecida nesse caminho, o instalador guarda uma cópia com extensão `.bak`. Os looks e as outras pastas são preservados. Se o seu atalho antigo apontava para outra pasta, use o novo executável. O atualizador e a mascote não têm assinatura digital.
+2. Se preferir a versão portátil, extraia [EduardaMascote-Windows.zip](https://github.com/lucasdecmedina-ui/eduardamascote/releases/download/v3.6.0/EduardaMascote-Windows.zip) em outra pasta e abra `EduardaMascote.exe`.
 
-Para conferir a animação no desenho original com roupa preta, escolha **Armário → Roupa original → Vestir a Eduarda**. Isso troca a roupa atual. Os favoritos ficam guardados. Para comparar os dois estilos com a mesma roupa, selecione **Preferências → Usar estilo 3.4 nesta sessão**. Desmarque para voltar à chibi. A próxima inicialização sempre abre no estilo original.
-
-### Conectar o celular
-
-Se já usa o app 3.4, basta atualizar o PC e conectar novamente. O computador envia as novas prévias ao celular.
-
-1. No mesmo Wi-Fi privado, clique com o botão direito na mascote e escolha **Conectar celular**. Escaneie o QR Code com a câmera do celular para abrir o painel atualizado pelo navegador. Fechar a mascote ou desconectar a sessão invalida o link.
-2. Se preferir o app, baixe e instale [Eduarda.apk](https://github.com/lucasdecmedina-ui/eduardamascote/releases/download/v3.5.0/Eduarda.apk). Se precisar do [ZIP para Android](https://github.com/lucasdecmedina-ui/eduardamascote/releases/download/v3.5.0/Eduarda-Android.zip), extraia o APK antes de instalar. Leia o QR Code dentro do app ou cole o link. O APK é para uso pessoal e usa chave de teste que pode mudar entre compilações. Se o Android recusar a atualização por assinatura, use o navegador para manter o app anterior e seus favoritos. Desinstalar o APK apaga os dados locais.
+O pacote inclui o .NET 8 e as 24 cartelas. A mascote usa as imagens embutidas e tenta salvar uma cópia em `Documentos\eduarda\Cartelas\3.6`. Não precisa importar PNG. Se você estiver usando cartelas antigas, abra **Cartelas → Usar cartelas 3.6 • Chibi original**.
 
 ### Armário
 
-![Eduarda com e sem óculos e com o conjunto de polo azul, jeans e tênis rosa](Prova-3.5.jpg)
+1. Clique com o botão direito na mascote ou no ícone perto do relógio e selecione **Armário…**.
+2. Escolha **Estrela pop**, **Borboleta**, **Céu azul** ou **Cereja**. Os quatro looks respeitam sua escolha de óculos. Você também pode usar **Colocar óculos** e **Tirar óculos**.
+3. Em **Y2K**, misture quatro blusas, quatro partes de baixo e quatro calçados. São 64 combinações antes das cores e dos acessórios. **Misturar Y2K** sugere uma combinação e mantém os acessórios escolhidos.
+4. Use as setas para testar sete poses. **Ampliar** aproxima os detalhes. **Ver original** mostra a roupa original temporariamente. Use **Ver look** para voltar à sua escolha.
+5. Clique em **Vestir a Eduarda** para aplicar. **Salvar look** guarda um favorito no PC. **Salvar PNG** exporta a prévia.
 
-Para retirar os óculos imediatamente, clique com o botão direito na mascote e escolha **Tirar óculos**. O mesmo atalho aparece no ícone perto do relógio. No provador do Windows e no painel do celular, alterne entre **Tirar óculos** e **Colocar óculos**. Depois use **Vestir a Eduarda** no PC ou **Vestir no PC** no celular. Para escolher outra armação, entre em **Acessórios → Óculos**. Os quatro conjuntos rápidos preservam os óculos que você escolheu. A animação **Like a boss** tem seus próprios óculos de sol temporários.
+![Provador no Windows com as quatro opções e as cores da peça selecionada](Provador-3.6.jpg)
 
-No Windows, clique com o botão direito na Eduarda ou no ícone dela perto do relógio e abra **Armário…**. Escolha as peças e use as setas para conferir sete poses, incluindo **Na folhinha**. Clique em **Vestir a Eduarda** para aplicar. **Salvar look** guarda até seis favoritos locais no computador, separados dos favoritos do celular. O armário do PC funciona sem Wi-Fi.
-
-![Armário do Windows com miniaturas e atalhos](Armario-3.5.jpg)
-
-A **Coleção Y2K** oferece quatro combinações prontas. **Pop** e **Skate** usam a baby tee de estrela com saia plissada ou calça cargo jeans. **Renda** e **Urbana** usam o tomara que caia com laço. Escolha o conjunto e personalize cada parte. Ao trocar de modelo, a peça vem na cor da cartela. Você pode mudar a cor em seguida.
-
-As quatro novas cartelas têm 15 blusas, 5 vestidos, 16 partes de baixo, 12 calçados, 7 acessórios de cabeça e 5 meias. Os calçados acompanham a posição e a rotação de cada pé. Quando as pernas estão cruzadas ou os pés ficam parcialmente escondidos, alguns quadros usam o formato do sapato original na cor escolhida. Neles, detalhes como os cadarços ficam simplificados. Mãos, cabelo, objetos e a Chanel podem encobrir as roupas. Nas poses sentadas ou de perfil, estampas e barras se ajustam ao espaço visível. Uma calça comprida cobre as meias.
-
-[Comparar os doze calçados em oito poses](Calcados-3.5.jpg)
+As 12 peças Y2K substituem versões anteriores no catálogo de 60 itens. Um favorito que já usava uma dessas peças passa a exibir o novo desenho. As demais peças continuam com o encaixe da 3.5, e você pode combiná-las com a coleção nova. A roupa acompanha as partes visíveis do corpo. Alguns detalhes do calçado ficam simplificados quando os pés estão cruzados ou escondidos.
 
 - **Blusas** reúne camisas, tomara que caia e modelos Bad girl 2000 com estrela, borboleta, zebra e baby tee.
 - **Vestidos** inclui cinco modelos. Ao selecionar calça ou saia, a mascote volta à blusa básica. O vestido usa uma única cor e guarda a escolha anterior da parte de baixo.
 - **Calças e saias**, **Meias** e **Calçados** permitem combinar cada peça e cor. **Acessórios** inclui chapéus, óculos, presilha, brinco e flor.
-- No celular, toque em **De pé**, **Andando**, **Sentada**, **Dançando**, **Chanel**, **Acenando** ou **Folhinha** para testar o look em sete poses. **Vestir no PC** aplica e salva a roupa no computador. **Salvar look** mantém os seis favoritos mais recentes no dispositivo e navegador usados.
-- O desenho preserva partes do corpo e objetos em primeiro plano. Algumas peças ficam parcialmente escondidas em poses sentadas e os óculos do gesto Like a boss têm prioridade.
+
+Para restaurar a roupa preta, escolha **Roupa original → Vestir a Eduarda**. O novo encaixe usa as cartelas chibi de fábrica. O estilo opcional 3.4 continua disponível nas preferências da sessão e usa seu próprio desenho das roupas.
+
+### Conectar o celular
+
+1. No mesmo Wi-Fi privado, clique com o botão direito na mascote e escolha **Conectar celular**. Escaneie o QR Code com a câmera do celular para abrir o painel atualizado pelo navegador. Fechar a mascote ou desconectar a sessão invalida o link.
+2. Se preferir o app, baixe e instale [Eduarda.apk](https://github.com/lucasdecmedina-ui/eduardamascote/releases/download/v3.6.0/Eduarda.apk). Se precisar do [ZIP para Android](https://github.com/lucasdecmedina-ui/eduardamascote/releases/download/v3.6.0/Eduarda-Android.zip), extraia o APK antes de instalar. Leia o QR Code dentro do app ou cole o link. O APK é para uso pessoal e usa chave de teste que pode mudar entre compilações. Se o Android recusar a atualização por assinatura, use o navegador para manter o app anterior e seus favoritos. Desinstalar o APK apaga os dados locais.
+
+A versão anterior do app mantém o menu antigo. Para usar o novo provador, abra o painel pelo navegador ou instale o APK 3.6. Os favoritos do app e do navegador ficam separados. No armário do celular, confira as sete poses e toque em **Vestir no PC** quando gostar do resultado.
 
 ### Painel
 
@@ -50,7 +46,7 @@ As quatro novas cartelas têm 15 blusas, 5 vestidos, 16 partes de baixo, 12 cal�
 
 ### Interações
 
-![Sequência da queda com a folhinha e o look azul](Queda-3.5.jpg)
+![Sequência da queda com a folhinha e o look azul](Queda-3.6.jpg)
 
 - Arraste a mascote pelo mouse. Três mudanças rápidas de direção provocam tontura. A reação de arco-íris acontece só depois da aterrissagem. Nas quedas altas, a folha abre aos poucos. A direção do arrasto influencia o balanço, as pernas acompanham a descida e a mascote desacelera perto do chão.
 - No clique normal, cinco cliques rápidos mostram os símbolos de palavrão. No sétimo, ela faz um gesto rude. No oitavo, ela vai embora. O período de irritação só termina depois de uma pausa nos cliques.
@@ -63,4 +59,8 @@ As fotos originais não fazem parte deste projeto. O painel usa HTTP na rede loc
 
 ### Desenvolvimento
 
-O fluxo da aba Actions produz os dois pacotes. Windows requer .NET 8 SDK. No Android, use JDK 17, SDK 35 e Gradle 8.9. Os testes do Windows conferem pixel a pixel os 204 quadros da Eduarda com a roupa original, sem contar os 12 quadros da Chanel. Também incluem leitura das onze cartelas, simulação de quedas a 30, 60 e 144 Hz, substituição do executável com cópia de segurança em pasta de teste, comparação de pixels do provador e da mascote, cenas, cliques, queda, renderização do provador, QR Code e validação de mensagens locais. A compilação Android confere a assinatura do APK e compara o HTML interno com o painel do PC.
+O fluxo da aba Actions produz os dois pacotes. Windows requer .NET 8 SDK. No Android, use JDK 17, SDK 35 e Gradle 8.9. Os testes do Windows conferem pixel a pixel os 204 quadros da Eduarda com a roupa original, sem contar os 12 quadros da Chanel. Também incluem leitura das 24 cartelas, simulação de quedas a 30, 60 e 144 Hz, substituição do executável com cópia de segurança em pasta de teste, comparação de pixels do provador e da mascote, cenas, cliques, queda, renderização do provador, QR Code e validação de mensagens locais. A compilação Android confere a assinatura do APK e compara o HTML interno com o painel do PC.
+
+As quatro opções prontas passam pelas 204 poses da Eduarda nos testes. O Windows renderiza as 64 combinações em cinco poses de referência. O teste `node tests/armario.mjs` simula os controles do painel, incluindo as 64 combinações, as cores e as 27 reações.
+
+As camadas Y2K já estão em `Cartelas/Y2K-00.png` a `Cartelas/Y2K-11.png`. Para regenerá-las em uma cópia de trabalho no Linux com Node e Google Chrome, execute `node Arte/gerar.mjs` na raiz. O gerador lê as poses, as referências das cinco posições do protótipo e as máscaras das demais animações. Cada camada tem 12 colunas e 17 linhas em ordem de animação, pulando os 12 quadros exclusivos da Chanel.

@@ -14,13 +14,12 @@ internal static class Catalog
     internal static readonly string[] Files={"Blusas.png","Cintura.png","Calcados.png","Acessorios.png"};
     private static readonly int[] Tops={0,1,2,3,4,5,6,7,8,9,10,11,12,15,16,17,18,19,13,14};
     private static readonly int[] Bottoms={8,9,0,1,2,6,10,11,12,13,3,4,5,7,14,15};
-    private static readonly int[] Dyes={0,2,0,5,14,0,7,2,0,14,2,0,0,4,14,14,0,4,0,2,
-        0,0,14,0,6,0,6,2,0,0,6,6,6,0,14,2,
-        0,1,0,2,0,0,0,14,10,2,0,0,
-        0,2,0,0,14,0,10,1,0,0,0,0};
+    private static readonly int[] Dyes={0,14,0,5,14,0,7,2,0,14,2,0,0,4,14,14,0,4,0,2,0,14,14,0,6,0,6,2,0,0,6,6,6,0,14,2,0,1,0,2,0,0,0,14,10,2,0,0,0,2,0,0,14,0,10,1,0,0,0,0};
     internal static readonly int[][] Featured={
-        new[]{10,2,3,0,5,0,0,0,1,0,2,0}, new[]{10,2,8,6,5,0,0,0,1,0,0,0},
-        new[]{8,0,3,0,5,0,0,0,1,0,2,0}, new[]{8,0,8,6,5,0,0,0,1,0,0,0}
+        new[]{10,2,3,0,5,0,0,0,0,0,0,0},
+        new[]{11,0,8,6,2,0,0,0,0,0,0,0},
+        new[]{6,7,6,6,3,2,0,0,0,0,0,0},
+        new[]{1,14,4,14,11,0,0,0,0,0,0,0}
     };
     static readonly Tile[] Tiles=new Tile[60];
     static readonly Dictionary<(int,int),Tile> Dyed=new();
@@ -75,6 +74,18 @@ internal static class Catalog
                 var crop=new CroppedBitmap(source,new Int32Rect(l,t,r-l+1,b-t+1));
                 Tiles[n++]=new Tile(crop);
             }
+        }
+        // Use the twelve approved thumbnails in the desktop and phone pickers.
+        using var stream=typeof(Catalog).Assembly.GetManifestResourceStream("Modular.png")!;
+        var sheet=Atlas.Read(stream);
+        Int32Rect[] crops={
+            new(42,90,316,265),new(393,89,316,268),new(739,79,325,273),new(1093,92,315,263),
+            new(20,447,353,230),new(392,386,314,363),new(732,383,337,370),new(1069,448,357,227),
+            new(30,813,329,233),new(387,769,315,278),new(730,809,342,236),new(1080,801,339,239)
+        };
+        for(int k=0;k<crops.Length;k++){
+            int idx=Index(2*(k/4),Modular.Styles[k/4][k%4]);
+            Tiles[idx]=new Tile(new CroppedBitmap(sheet,crops[k]));
         }
     }
     internal sealed class Tile

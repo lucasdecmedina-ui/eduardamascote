@@ -18,8 +18,8 @@ jobs:
           dotnet-version: '8.0.x'
       - name: Publish standalone Windows executable
         run: dotnet publish EduardaMascote.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o dist
-      - name: Test 60 layers, 216 frames, wardrobe, gestures, leaf, album, QR and phone delivery
-        timeout-minutes: 2
+      - name: Test 12 modular sheets and 60 pieces, 216 frames, wardrobe, gestures, leaf, album, QR and phone delivery
+        timeout-minutes: 4
         shell: pwsh
         run: |
           $result = Start-Process -FilePath ".\dist\EduardaMascote.exe" -ArgumentList "--self-test" -WindowStyle Hidden -Wait -PassThru
@@ -31,6 +31,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist/Cartelas
+          Copy-Item -Path Cartelas/Y2K-*.png,Cartelas/Modular.png -Destination dist/Cartelas
           Copy-Item -LiteralPath Cartelas/Pouso.png,Cartelas/Movimentos.png,Cartelas/Brincadeiras.png,Cartelas/Reacoes.png,Cartelas/Cotidiano.png,Cartelas/Blusas.png,Cartelas/Cintura.png,Cartelas/Calcados.png,Cartelas/Acessorios.png,Cartelas/Eduarda-Y2K.png,Cartelas/Objetos.png -Destination dist/Cartelas
       - uses: actions/upload-artifact@v4
         with:
