@@ -10,9 +10,10 @@ function chrome(html,w=1100,h=940){
  return JSON.parse(packet)
 }
 const template=read("ensaio/desenho.js","utf8")
+new Function("images",template)
 const data=chrome(`<!DOCTYPE html><meta charset="utf-8"><body><script>
 (async()=>{try{
-const images=await Promise.all(["Cartelas/Movimentos.png","Cartelas/Brincadeiras.png","Cartelas/Pouso.png","ensaio/pecas.png"].map(async src=>{let img=new Image();img.src=src;await img.decode();return img}))
+const images=await Promise.all(["Cartelas/Movimentos.png","Cartelas/Brincadeiras.png","Cartelas/Pouso.png","ensaio/pecas.png"].map(src=>new Promise((resolve,reject)=>{let img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error(src));img.src=src})))
 ${template}
 document.body.setAttribute('data-ok','yes');document.body.textContent=JSON.stringify(result)
 }catch(e){document.body.textContent='EXCEPTION '+e.stack}})()
