@@ -1075,6 +1075,58 @@ internal sealed class MascotWindow : Window
         }
         var bitmap=new RenderTargetBitmap(1080,810,96,96,PixelFormats.Pbgra32);bitmap.Render(visual);
         MotionChecks.Save(bitmap,"queda.jpg");
+        if(Environment.GetEnvironmentVariable("EDUARDA_CAPTURE")=="1")CaptureChibi();
+    }
+
+    // Capture a short, repeatable sample of the actual window for visual
+    // regression checks. Only runs on a test build with the flag enabled.
+    private void CaptureChibi()
+    {
+        var gif=new GifBitmapEncoder();
+        void Record(Mood scene,int length,int[] look)
+        {
+            closet.Set(look,false);shownFrame=-1;
+            if(scene==Mood.Fall)flight.Begin(450,1);
+            Change(scene,6000);
+            for(int n=0;n<length;n++)
+            {
+                double t=n*.08;
+                if(scene==Mood.Fall)flight.Step(.08,1);
+                entered=DateTime.UtcNow.AddSeconds(-t);
+                until=entered.AddSeconds(5.8);
+                RenderFrame();
+                root.Measure(new Size(252,252));root.Arrange(new Rect(0,0,252,252));root.UpdateLayout();
+                var snap=new RenderTargetBitmap(252,252,96,96,PixelFormats.Pbgra32);
+                var bg=new DrawingVisual();
+                using(var dc=bg.RenderOpen())dc.DrawRectangle(Px.Ink("f5eafb"),null,new Rect(0,0,252,252));
+                snap.Render(bg);snap.Render(root);
+                var frame=new FormatConvertedBitmap(snap,PixelFormats.Indexed8,new BitmapPalette(snap,256),0);
+                var meta=new BitmapMetadata("gif");
+                meta.SetQuery("/grctlext/Delay",(ushort)8);
+                meta.SetQuery("/grctlext/Disposal",(byte)1);
+                gif.Frames.Add(BitmapFrame.Create(frame,null,meta,null));
+            }
+        }
+        Record(Mood.Wave,18,new int[12]);
+        var star=(int[])Catalog.Featured[0].Clone();star[8]=0;
+        Record(Mood.Walk,16,star);
+        Record(Mood.Dance,20,star);
+        Record(Mood.Dog,30,new[]{11,0,12,0,5,0,0,0,1,0,2,0});
+        Record(Mood.Fall,34,new[]{6,7,6,6,3,2,0,0,0,0,0,0});
+        using var stream=new MemoryStream();
+        gif.Save(stream);var bytes=stream.ToArray();
+        int offset=13+((bytes[10]&128)==0?0:3*(2<<(bytes[10]&7)));
+        using(var dest=File.Create("chibi.gif"))
+        {
+            dest.Write(bytes,0,offset);
+            dest.Write(new byte[]{33,255,11});
+            dest.Write(System.Text.Encoding.ASCII.GetBytes("NETSCAPE2.0"));
+            dest.Write(new byte[]{3,1,0,0,0});
+            dest.Write(bytes,offset,bytes.Length-offset);
+        }
+        using var src=File.OpenRead("chibi.gif");
+        var decoded=new GifBitmapDecoder(src,BitmapCreateOptions.None,BitmapCacheOption.OnLoad);
+        if(decoded.Frames.Count!=118)throw new InvalidDataException("GIF frames");
     }
 
     private ImageSource OutfitSource(int i)=>i<96?frames[i]:i<192?Extras.Frames[i-96]:Glide.Frames[i-192];

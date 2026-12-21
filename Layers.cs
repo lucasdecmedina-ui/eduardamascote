@@ -11,7 +11,7 @@ internal sealed partial class Wardrobe
     // them in each original frame's ankle coordinates. On crossed legs or
     // soles facing the viewer the drawing itself provides the visible shape.
     private static bool LooseShoes(int i,int[] look)=>
-        (look[4]!=0||look[5]!=0) && !Seated(i) && i is not (31 or 32 or 34 or 94 or 107 or 187 or >=120 and <132);
+        (look[4]!=0||look[5]!=0) && !Seated(i) && i is not (17 or 31 or 32 or 33 or 34 or 94 or 96 or 97 or 98 or 107 or 115 or 187 or >=120 and <132);
     // The original drawings have a white toe cap. Find the two local
     // highlights independently, keeping the artist's ankle axis and scale.
     private static (Foot L,Foot R) Anchors(int i,Pose p,byte[] rgba)
@@ -97,7 +97,7 @@ internal sealed partial class Wardrobe
         bool replace=LooseShoes(i,look);
         var shirt=Catalog.Get(0,top,look[1]);
         var pants=dress?shirt:Catalog.Get(2,bottom,look[3]);
-        var shoes=Catalog.Get(4,shoe,look[5]);
+        var tint=Px.Ink(Swatch[look[5]]).Color;
         var socks=sock==0?null:Catalog.Get(10,sock,look[11]);
         var (left,right)=Anchors(i,p,original);
         var (hip,neck,tilt)=Fit(i);
@@ -173,17 +173,18 @@ internal sealed partial class Wardrobe
             // the trouser or sock behind the opening, never old laces.
             bool zone=Math.Abs(across)<=f.Width+3 && depth>=-2 &&
                 depth<=2*f.Height+4 && y>=1 && !tucked;
-            bool shoePixel=r-g<=Math.Max(7,r*.25) && r-b<=Math.Max(9,r*.31) && g-b<16;
+            bool shoePixel=r-g<23 && r-b<27 && g-b<18;
             if(replace && zone && a!=0 && shoePixel)
             {
-                double ankle=shoe>=6?.58:.82;
+                double ankle=shoe>=6?.56:.78;
                 double edge=Math.Abs(across)/f.Width;
+                double taper=shoe>=6?-.3:side?.54:.41;
                 bool trim=depth>(shoe>=9?1.45:1.06)*f.Height ||
-                    (depth>Math.Max(0,5-4*edge)&&edge>ankle);
+                    (depth>taper*f.Height && edge>ankle);
                 if(trim)
                 {
                     // Avoid cutting through the hair immediately behind the ankle.
-                    if(edge>1.03 && depth<f.Height*.75 && light<53 && r-g>4)continue;
+                    if(edge>1.02 && depth<f.Height*.7 && light<70 && r-g>15)continue;
                     output[at]=output[at+1]=output[at+2]=output[at+3]=0;
                     continue;
                 }
@@ -210,9 +211,10 @@ internal sealed partial class Wardrobe
                 // behind hands, knees or a prop. Keep its original highlights.
                 if(changeFoot&&light>27&&light<160)
                 {
-                    double tx=.5+across/(2*f.Width+1);
-                    if(!isL||side)tx=1-tx;
-                    shoes.Paint(output,at,Math.Clamp(tx,.15,.85),.18+.48*depth/(2*f.Height+1),shadow);
+                    double amount=Math.Clamp((light-21)/49.0,.15,1.15);
+                    if(depth>f.Height*1.55)amount*=.52;
+                    byte Dye(byte c)=>(byte)Math.Clamp(light*.18+c*.82*amount,0,255);
+                    Pixel(output,at,Dye(tint.R),Dye(tint.G),Dye(tint.B));
                 }
                 continue;
             }
@@ -265,7 +267,7 @@ internal sealed partial class Wardrobe
                 v=Math.Clamp(seam/29.0*(1-z)+v*z,.02,.965);
                 if(sitting)
                 {
-                    u=Math.Clamp(.5+x/97.0,.08,.92);v=Math.Clamp(y/(190.0-p.Waist),.05,.94);
+                    u=Math.Clamp(.5+x/125.0,.14,.86);v=Math.Clamp(y/(190.0-p.Waist),.08,.92);
                 }
                 double minV=.04+.24*Math.Clamp((Math.Abs(x-hip)-17)/14.0,0,1);
                 if(!pants.Paint(output,at,u,Math.Max(v,minV),shadow))

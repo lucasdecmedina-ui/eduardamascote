@@ -22,13 +22,15 @@ jobs:
         timeout-minutes: 2
         shell: pwsh
         run: |
+          $env:EDUARDA_CAPTURE="1"
           $result = Start-Process -FilePath ".\dist\EduardaMascote.exe" -ArgumentList "--self-test" -WindowStyle Hidden -Wait -PassThru
           if ($result.ExitCode -ne 0) {
             if (Test-Path -LiteralPath 'test-failure.txt') { Get-Content -LiteralPath 'test-failure.txt' }
             throw "Mascot self-test failed: $($result.ExitCode)"
           }
-          foreach ($label in @("armario","prova","queda","vista","shoes","pes")) {
-            $sample = [Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path "$label.jpg")))
+          foreach ($label in @("armario","prova","queda","vista","shoes","chibi")) {
+            $ext = if ($label -eq "chibi") {"gif"} else {"jpg"}
+            $sample = [Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path "$label.$ext")))
             for ($i=0; $i -lt $sample.Length; $i+=4000) {
               Write-Output ("$label=" + $sample.Substring($i, [Math]::Min(4000, $sample.Length - $i)))
             }
