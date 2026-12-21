@@ -53,7 +53,7 @@ crease:"M88 161 Q94 160 99 163 M106 167 Q101 173 106 180 M82 178 Q91 185 101 182
 belt:"M101 157 Q121 152 145 156",
 skirt:"M99 156 Q120 153 144 155 Q161 154 163 166 Q153 171 146 170 Q137 175 127 173 Q112 176 100 172 Q87 174 79 169 Q80 157 99 156Z",
 seams:[[97,157,85,171],[104,157,100,173],[114,158,113,174],[129,157,131,174],[140,157,146,171],[147,158,159,169]],
-detail:[124,157,0],patches:[[94,175,-16],[154,171,20]],shoes:[[139.5,178,21,16,20,2],[118.5,178.5,21,16,-20,2]]},
+detail:[124,157,0],patches:[[94,175,-16],[154,171,20]],shoes:[[139.6,178,21,16,19,2],[118.5,178.2,21,16,-19,2]]},
 { // knee back, arms high
 body:"M103 108 L110 105 Q117 113 124 109 L129 106 Q138 115 135 126 L136 141 Q118 143 98 135 Q102 128 100 120Z",
 neck:"M110 105 Q117 114 124 111 L125 108",center:[119,124,6,30,25],
@@ -123,7 +123,7 @@ function tee(d,p,k,n){
  if(n!==1)sleeve(p.sleeves[0])
  line(d,p.neck,ink,3.2);line(d,p.neck,rib,1.75)
  if(k===2)pivot(d,cx-1,cy-h*.49,rot,()=>{
-   if(n===1) path(d,"M-10 -4 L-7 -5 0 -1 -5 3Z","#fffbff","#4a4160",1)
+   if(n===1) path(d,"M-12 -4 L-6 -2 1 1 -5 5Z","#fffbff","#4a4160",1)
    else{
      path(d,"M-11 -7 L-8 -7 Q-5 -3 1 -1 L-6 3Z M1 -1 Q5 -1 6 -6 L9 -5 8 3Z","#fff6f7","#4a4160",1)
      line(d,"M-9 -4 L-6 1 0 -1","#ccbcd7",.8)
@@ -251,8 +251,9 @@ function shoe(d,k,[x,y,w,h,rot,view],j){
    return
   }
   if(view===1||view===3){
+   if(view===3)d.scale(1,1.095)
    const a=boot?-13:-8
-   let s='M-14 5 Q-17 0 -12 '+a+' Q-8 '+(a+2)+' 1 '+a+' Q6 -4 10 -3 Q17 -1 15 6 Q4 10 -14 6Z'
+   let s='M-14 5 Q-17 -2 -12 '+a+' Q-8 '+(a+1)+' 1 '+a+' Q6 -4 10 -3 Q17 -1 15 6 Q4 10 -14 6Z'
    path(d,s,gradient(d,-14,-6,10,5,color,light,color),ink,1.7)
    if(bow){
     line(d,"M-13 -8 Q-8 -6 2 -7 L6 -3","#fff4f9",3.2)
@@ -260,7 +261,7 @@ function shoe(d,k,[x,y,w,h,rot,view],j){
     dot(d,9,1,1.2,"#fff8e6")
    }else{
     line(d,'M-12 -4 Q-10 3 -4 4 M-12 -6 L-5 -5',light,1.25)
-    for(let i=0;i<(boot?4:3);i++){let x0=-4+2.3*i,y0=a+2.4+2*i
+    for(let i=0;i<(boot?4:3);i++){let x0=-4+2.3*i,y0=a+2.4+2.2*i
      dot(d,x0,y0,1.35,ink);line(d,'M'+x0+' '+y0+'l5 -1.5',lace,1.5)}
     if(!boot)path(d,'M5 4 Q5 -3 10 -2 Q15 -1 15 4Z',sole,ink,.7)
     if(pink)star(d,-8,0,3.3,"#fff1f5",.7)
@@ -284,6 +285,14 @@ function baseBody(n){
  // Remove the original clothes where the replacement sprites meet.
  for(let pathData of [p.body,p.rear,p.front,...p.sleeves.map(s=>s[0])])cut(d,pathData)
  for(let [x,y,w,h,r] of p.shoes)pivot(d,x,y,r,()=>{d.scale(w/30,h/18);cut(d,'M-15 2 Q-16 -10 -5 -10 L9 -9 Q18 -8 15 4 Q12 12 -7 10 Q-16 9 -15 2Z',1)})
+ // Close the hair volume behind the lifted heel. Its outline must survive
+ // swapping a flat sneaker for a taller boot.
+ d.save();d.globalCompositeOperation="destination-over"
+ if(n===3)path(d,"M79 137 L94 142 98 168 Q79 176 69 163 67 150 79 137Z",gradient(d,70,150,92,154,"#53322b","#36201f","#563730","#392022"))
+ if(n===0)path(d,"M89 165 L146 164 146.5 171.5 Q127 175 120 180 L91 178Z","#372127")
+ if(n===1)path(d,"M105 156L130 155 114 178Z","#291c2a")
+ if(n===2)path(d,"M105 167 L147 167 141 184 128 185 117 187Z","#2e1c2b")
+ d.restore()
  return c
 }
 function layer(n,f){
@@ -333,10 +342,42 @@ function checkLayers(){
  stats.push({n,samples,trims,loss:missing.size,ex:[...missing].slice(0,25)})
  }
  return stats
-}function panel(){
- let c=cvs(5*240,4*262),d=ctx(c)
- d.fillStyle="#f2e9f6";d.fillRect(0,0,c.width,c.height)
- for(let i=0;i<5;i++)for(let j=0;j<4;j++){d.save();d.translate(240*i,262*j);show(d,i,j,j,j);d.restore()}
- return url(c,'jpeg',.975)
+}// Pre-bake this trial only. Sprites are independently selectable at runtime.
+const atlas=cvs(1200,15*190)
+for(let n=0;n<5;n++)for(let i=0;i<15;i++)ctx(atlas).drawImage(i===14?bases[n]:outfits[n][i],240*n,190*i)
+const ic=cvs(4*176,3*176)
+const icons=[
+ [42,90,316,265],[393,89,316,268],[739,79,325,273],[1093,92,315,263],
+ [20,447,353,230],[392,386,314,363],[732,383,337,370],[1069,448,357,227],
+ [30,813,329,233],[387,769,315,278],[730,809,342,236],[1080,801,339,239]]
+icons.forEach(([l,t,w,h],i)=>{const s=166/Math.max(w,h);part(ctx(ic),3,l,t,w,h,176*(i%4)+88-w*s/2,176*Math.floor(i/4)+88-h*s/2,w*s,h*s)})
+const leaf=cvs(240,252);canopy(ctx(leaf))
+const stats=checkLayers()
+const result={sprites:url(atlas),icons:url(ic,"webp",.96),canopy:url(leaf),stats:btoa(JSON.stringify(stats))}
+function chart(){
+const sheet=cvs(1320,1292),d=ctx(sheet)
+const rect=(x,y,w,h,r,c)=>{d.beginPath();d.roundRect(x,y,w,h,r);d.fillStyle=c;d.fill()}
+const words=(s,x,y,size,color,weight=700,align="left")=>{d.font=weight+" "+size+"px Arial, sans-serif";d.fillStyle=color;d.textAlign=align;d.fillText(s,x,y)}
+const hrt=(x,y,r,c)=>{let rows=["0110110","1111111","1111111","0111110","0011100","0001000"];d.fillStyle=c;rows.forEach((s,j)=>[...s].forEach((v,i)=>{if(+v)d.fillRect(x+r*i,y+r*j,r,r)}))}
+rect(0,0,1320,1292,0,"#fff9f2")
+hrt(34,46,6,"#d44773")
+words("Provador da Eduarda",94,81,46,"#43273c")
+words("COLEÇÃO Y2K   /   01",1286,71,18,"#914264",700,"right")
+for(let i=0;i<5;i++)words(['Parada','Andando','Sentada','Dançando','Na folhinha'][i],222+214*i+101,143,19,"#694960",700,"center")
+for(let j=0;j<4;j++){
+ let top=166+275*j,cs=['#fbe6ec','#eee7f8','#e4f2fc','#fce7df'],acc=['#a12455','#5f4186','#22557c','#a73544']
+ rect(30,top,1260,264,20,cs[j])
+ rect(224,top+13,1,238,0,"#42213326")
+ words('0'+(j+1),60,top+51,18,acc[j]);words(['Estrela pop','Borboleta','Céu azul','Cereja'][j],60,top+84,26,"#392233")
+ d.drawImage(ic,176*j,0,176,176,52,top+100,76,76)
+ d.drawImage(ic,176*j,176,176,176,125,top+100,76,76)
+ d.drawImage(ic,176*j,352,176,176,87,top+159,76,76)
+ for(let i=0;i<5;i++){
+   d.save();d.translate(220+i*211-12,top+4)
+   if(i!==4){d.fillStyle="#3a163721";d.beginPath();d.ellipse(120,245,i===2?61:39,5,0,0,7);d.fill()}
+   show(d,i,j,j,j);d.restore()
+ }
 }
-let result={full:panel(),stats:btoa(JSON.stringify(checkLayers()))}
+return url(sheet,'jpeg',.98)
+}
+result.chart=chart()
