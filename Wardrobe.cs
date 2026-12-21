@@ -93,8 +93,7 @@ internal sealed partial class Wardrobe
             double u=(x-X)*Cos+(y-Y)*Sin,v=(y-Y)*Cos-(x-X)*Sin;
             var depth=v+Height;
             double cross=Math.Abs(u)/(depth<0?Width*.76:Width);
-            if(cross>1 || depth>2*Height+1 || depth< -25)return (1000,-99,0);
-            if(depth>=0 && cross*cross+v*v/(Height*Height)>1.35)return (1000,-99,0);
+            if(cross>1.27 || depth>2*Height+4 || depth< -31)return (1000,-99,0);
             return (cross*cross+v*v/(Height*Height),(int)Math.Round(depth),(int)Math.Round(u));
         }
     }
@@ -269,6 +268,7 @@ internal sealed partial class Wardrobe
         {
             d.PushTransform(new ScaleTransform(zoom,zoom));
             d.DrawImage(body,new Rect(0,32,240,190));
+            if(clothes && LooseShoes(i,look)) Footwear(d,i,p,look);
             if(i!=41)
             {
                 if(look[6]!=0 && i is not (>=99 and <=102))
