@@ -1048,7 +1048,7 @@ internal sealed class MascotWindow : Window
     {
         BuiltIn();speech.Text="";balloon.Visibility=Visibility.Hidden;
         phoneSpeech=false;PositionBubble(Floor+Height);
-        closet.Set(new[]{11,4,3,15,1,3,5,3,0,0,3,1},false);
+        closet.Set(new[]{6,7,6,6,3,2,0,0,0,0,0,0},false);
         var visual=new DrawingVisual();
         using(var stage=visual.RenderOpen())
         {

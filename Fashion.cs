@@ -16,9 +16,12 @@ internal sealed partial class Doll
         double theta=-Math.Atan2(x-hip,y)*180/Math.PI;
         // The leg rotates at the hip. The sole rotates independently at the ankle.
         At(hip,0);Turn(theta);
-        double w=seated?16:14;
-        Line(Ink,w+2,0,6,0,length+2);
-        Line(bare?Skin:Dye(3),w,0,6,0,length+2);
+        double w=bare?14:11;
+        // A rounded stroke extends past its endpoint. Stop the underlayer
+        // inside the collar of the shoe, even on a rotated high top.
+        double stop=length-(bare?2.8:v[4] is 2 or 3?9:5);
+        Line(Ink,w+2,0,6,0,stop);
+        Line(bare?Skin:Dye(3),w,0,6,0,stop);
         if(bare)
         {
             Line(Shade,1.6,-5,9,-5,Math.Max(10,length-3));
@@ -32,6 +35,21 @@ internal sealed partial class Doll
         }
         Pop(2);
         At(x,y);Turn(angle);
+        Shoe(side);
+        Pop(2);
+        if(!bare)
+        {
+            // Two rotating legs, a single waistband above them.
+            At(hip,0);Turn(theta);
+            double half=v[2] is 0 or 8 or 14 or 15?29:24;
+            double cx=-side*half*.26;
+            double end=length+(v[4] is 2 or 3?0:5);
+            d.PushClip(new RectangleGeometry(new Rect(side<0?cx-half:cx,3,half,end)));
+            Piece(2,cx-half,0,2*half,end);Pop(3);
+        }
+    }
+    private void Shoe(int side)
+    {
         // Both sneakers use a single, complete toe and sole. No source shoe
         // or neighbouring trouser texture is composited inside the shoe.
         if((v[4]==5||v[4]==0)&&v[5]==0)
@@ -48,18 +66,6 @@ internal sealed partial class Doll
             double width=v[4] switch{6 or 7 or 8=>21,>=9=>22,_=>25};
             Piece(4,-width*.5,17-h,width,h);
             if(side<0&&profile||side>0)Pop();
-        }
-        Pop(2);
-        if(!bare)
-        {
-            // Cut left and right legs out of the jeans separately. The shared
-            // waistband is drawn once above the rotating legs.
-            At(hip,0);Turn(theta);
-            double half=v[2] is 0 or 8 or 14 or 15?29:24;
-            double cx=-side*half*.26;
-            double end=length+(v[4] is 2 or 3?-3:5);
-            d.PushClip(new RectangleGeometry(new Rect(side<0?cx-half:cx,3,half,end)));
-            Piece(2,cx-half,0,2*half,end);Pop(3);
         }
     }
     private void Legs()
@@ -80,11 +86,8 @@ internal sealed partial class Doll
             }
             for(int s=-1;s<=1;s+=2)
             {
-                At(s*9,26);Turn(s*-19);
-                if(s<0)d.PushTransform(new ScaleTransform(-1,1));
-                Piece(4,-9,-8,18,15);
-                if(s<0)Pop();
-                Pop(2);
+                At(s*9,21);Turn(s*-12);
+                d.PushTransform(new ScaleTransform(.74,.72));Shoe(-s);Pop(3);
             }
         }
         else
@@ -113,7 +116,11 @@ internal sealed partial class Doll
         double x=(side*14+hand.X)*.5,y=(-21+hand.Y)*.5;
         bool bent=Math.Abs(hand.X)<20||hand.Y<=-28;
         if(bent){x+=side*(i is >=84 and <=89?12:8);y+=8;}
-        if(i is >=192 and <=215){x+=side*5;y+=3;}
+        if(i is >=192 and <=214 && hand.Y< -19)
+            {
+                x=side*(Math.Abs(hand.X)*.68+3);
+                y=hand.Y*.4-2;
+            }
         return new Point(x,y);
     }
     private void Bone(Point a,Point b,double w)
@@ -124,10 +131,16 @@ internal sealed partial class Doll
     }
     private void Torso()
     {
-        var a=new Point(-14,-22);var b=new Point(14,-22);
+        var a=new Point(-13,-22);var b=new Point(13,-22);
         Bone(a,Elbow(-1,left),9.5);Bone(b,Elbow(1,right),9.5);
         Shape(Skin,"M-5,-34 L5,-34 5,-29 Q17,-28 18,-20 L13,-13 12,1 -12,1 -13,-13 -18,-20 Q-16,-28 -5,-29Z",1.2);
         Shape(Shade,"M-5,-32 L5,-32 5,-28 Q0,-26 -5,-28Z");
+        // Blend each shoulder into the upper arm under the garment.
+        foreach(int s in new[]{-1,1})
+        {
+            var joint=Elbow(s,s<0?left:right);
+            Line(Skin,8.1,12*s,-21,14*s+(joint.X-14*s)*.31,-22+(joint.Y+22)*.31);
+        }
         if(Dress)
         {
             double w=seated?64:57;
@@ -154,10 +167,19 @@ internal sealed partial class Doll
     {
         Point elbow=Elbow(s,hand);
         Bone(elbow,hand,i is >=86 and <=89?11:9.2);
+        if(hand.X*s>=19&&hand.Y>=-22)
+            Line(Skin,8.25,elbow.X,elbow.Y,elbow.X*.68+4.48*s,elbow.Y*.68-7.04);
         Oval(Skin,elbow.X,elbow.Y,4.6,4.6);
         At(hand.X,hand.Y);
-        Oval(Skin,0,0,5.9,5.9,1.05);
-        Oval(Skin,(elbow.X-hand.X)*.18,(elbow.Y-hand.Y)*.18,4.3,4);
+        var angle=-Math.Atan2(hand.X-elbow.X,hand.Y-elbow.Y)*180/Math.PI;
+        Turn(angle);
+        if(s>0)d.PushTransform(new ScaleTransform(-1,1));
+        Shape(Skin,"M-4.7,-3 Q-7,0 -5,4 Q-3,7 1,6 Q3,6 3,4 Q6,5 6,1 Q6,-2 4.5,-4",1.15);
+        Shape(Shade,"M-5,2 Q-2,6 2,4 Q1,6 -2,5 Q-5,4 -5,2");
+        Line(Shade,1.1,3,3.8,3,1);
+        Line(White,.8,-4,-1,-3,-2.4);
+        if(s>0)Pop();
+        Pop();
         if(i is 117 or 118 && s<0)
         {
             Line(Ink,5,0,0,0,-12);Line(Skin,3.1,0,0,0,-12);
@@ -172,11 +194,6 @@ internal sealed partial class Doll
         else if(i is 176 or 177 && s<0)
         {
             foreach(int x in new[]{-4,4}){Line(Ink,4.4,0,0,x,-10);Line(Skin,2.6,0,0,x,-10);}
-        }
-        else
-        {
-            Line(Shade,1,-s*3,1,-s*3,3.6);
-            Line(White,.75,-2,-3,.4,-3.7);
         }
         Pop();
     }

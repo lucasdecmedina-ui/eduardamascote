@@ -86,6 +86,13 @@ internal static class LookTests
         var clean=(int[])match.Clone();clean[8]=0;
         Sheet(new[]{match,clean,blue},new[]{0,8,74,195,201,205},"prova.jpg",2);
         Sheet(Catalog.Featured,new[]{0,3,21,41,45,51,59,65,72,76,98,112,116,136,151,167,171,185,189,211},"poses.jpg");
+        var shoes=Enumerable.Range(0,12).Select(k=>{
+            var outfit=(int[])blue.Clone();
+            outfit[4]=k;outfit[5]=Catalog.Default(4,k);
+            if(k>=6){outfit[2]=3;outfit[3]=0;}
+            return outfit;
+        }).ToArray();
+        Sheet(shoes,new[]{0,9,13,37,74,198,201,208},"shoes.jpg");
     }
 
     private static void Sheet(int[][] outfits,int[] poses,string file,int zoom=1)

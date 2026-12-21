@@ -31,11 +31,11 @@ internal sealed partial class Doll
                 Oval(C("ffdf70"),-31,-73,2,2);
             }
         }
-        bool closed=i is 2 or 18 or 19 or 20 or 21 or 23 or 35 or 38 or 39 or 40 or 41 or 47 or 58 or 59 or 73 or 77 or 79 or 80 or 88 or 89 or 94 or 95 or 103 or 104 or 105 or 106 or 107 or 142 or 147 or 148 or 153 or 154 or 155 or 158 or 171 or 175 or 178 or 183 or 184 or 187 or 189 or 190 or 206 or 207;
+        bool closed=i is 198 or 199 or 200 or 201 or 2 or 18 or 19 or 20 or 21 or 23 or 35 or 38 or 39 or 40 or 41 or 47 or 58 or 59 or 73 or 77 or 79 or 80 or 88 or 89 or 94 or 95 or 103 or 104 or 105 or 106 or 107 or 142 or 147 or 148 or 153 or 154 or 155 or 158 or 171 or 175 or 178 or 183 or 184 or 187 or 189 or 190 or 206 or 207;
         bool mad=i is >=24 and <=29 or >=108 and <=119 or 132 or 133 or 134 or 135 or 136;
         bool crying=i is >=150 and <=155;
         bool dizzy=i is >=99 and <=102;
-        bool mouth=i is 3 or 4 or 5 or 19 or 20 or 31 or 32 or 33 or 36 or 39 or 42 or 46 or 47 or 50 or 52 or 55 or 61 or 62 or 68 or 69 or 72 or 73 or 74 or 77 or 82 or 87 or 89 or 94 or 95 or 96 or 97 or 98 or 113 or 114 or 115 or 118 or 143 or 146 or 152 or 153 or 166 or 171 or 175 or 176 or 177 or 181 or 182 or 183 or 184 or 185 or 189 or 192 or 193 or 194 or 196 or 197 or 200 or 202 or 203 or 204 or 207;
+        bool mouth=i is 3 or 4 or 5 or 19 or 20 or 31 or 32 or 33 or 36 or 39 or 42 or 46 or 47 or 50 or 52 or 55 or 61 or 62 or 68 or 69 or 72 or 73 or 74 or 77 or 82 or 87 or 89 or 94 or 95 or 96 or 97 or 98 or 113 or 114 or 115 or 118 or 143 or 146 or 152 or 153 or 166 or 171 or 175 or 176 or 177 or 181 or 182 or 183 or 184 or 185 or 189 or 192 or 193 or 194 or 196 or 197 or 198 or 199 or 200 or 201 or 202 or 203 or 204 or 207;
         if(closed||dizzy||i is 1 or 49 or 177 or 188)
         {
             Shape(Cheek,"M-18,-59 L-6,-66 Q7,-68 6,-49 L5,-44 -15,-44 -18,-49Z");

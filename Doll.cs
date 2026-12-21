@@ -103,13 +103,14 @@ internal sealed partial class Doll
         // follow the head, while the tips lag behind the running pose.
         At(0,bob);
         Turn(nod,-1,-34);
-        d.PushTransform(new MatrixTransform(1,0,hair/78,1,hair*.40,0));
+        d.PushTransform(new MatrixTransform(1,0,hair/78,1,hair*31/78,0));
         if(seated)d.PushTransform(new ScaleTransform(1,.76,0,-31));
-        Shape(C("361d1a"),"M-48,-41 L36,-41 35,32 Q33,51 3,47 L-19,47 Q-46,47 -48,30Z",1.1);
-        d.DrawImage(hairL,new Rect(-52.4,-33,23.6,80));
-        d.DrawImage(hairR,new Rect(28,-33,14.6,80));
-        Shape(C("492520"),"M-31,-33 L-24,-33 -24,46 -31,45Z");
-        Shape(C("42231e"),"M22,-33 L30,-33 29,42 22,45Z");
+        Shape(C("371e1a"),"M-47,-32 L37,-32 36,31 Q34,48 3,47 L-19,47 Q-46,47 -47,30Z",1.1);
+        d.DrawImage(hairL,new Rect(-52.432,-32.016,21.344,80.04));
+        d.DrawImage(hairR,new Rect(31.784,-32.016,10.904,80.04));
+        Shape(C("4e2a22"),"M-32,-31 Q-26,2 -31,44 L-28,45 Q-24,11 -32,-31");
+        Shape(C("482720"),"M31,-31 Q26,9 30,43 L32,42 Q30,8 31,-31");
+        Shape(C("2a1615"),"M-24,-31 Q-17,3 -24,46 Q-20,8 -24,-31");
         if(seated)Pop();
         Pop(3);
     }
