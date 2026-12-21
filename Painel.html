@@ -158,9 +158,9 @@ async function connect(url){
  if(!native){key=link.split('#key=')[1]||''; if(link && link.indexOf(location.origin+'/#key=')!==0){$('error').textContent='Abra o link do PC no navegador.';return}}
  $('error').textContent='Conectando…';$('connect').disabled=true;
  try{
- const r=await request('current',{catalog:'33'});committed=normalize(r.look);if(!committed)throw err(400);if(r.wardrobeVersion!==33)throw new Error("Atualize a Eduarda para a versão 3.4 no PC e leia o novo QR Code.");art=typeof r.pieces==='string'&&/^[A-Za-z0-9+/]+=*$/.test(r.pieces)?r.pieces:'';look=committed.slice();avatar=r.avatar;setAvatar(avatar);
+ const r=await request('current',{catalog:'33'});committed=normalize(r.look);if(!committed)throw err(400);if(r.wardrobeVersion!==33)throw new Error("Atualize a Eduarda para a versão 3.5 no PC e leia o novo QR Code.");art=typeof r.pieces==='string'&&/^[A-Za-z0-9+/]+=*$/.test(r.pieces)?r.pieces:'';look=committed.slice();avatar=r.avatar;setAvatar(avatar);
  if(native)save('eduarda-link',link);
- $('note').textContent=r.full?'':'No PC, selecione Cartelas → Usar cartelas 3.4.';
+ $('note').textContent=r.full?'':'No PC, selecione Cartelas → Usar cartelas 3.5.';
  home();tab('msg');
  }catch(e){link=previous;$('error').textContent=e.message;$('conn').textContent='Conectar';$('conn').classList.remove('online')}
  finally{$('connect').disabled=false}

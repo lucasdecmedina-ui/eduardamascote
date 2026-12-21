@@ -255,7 +255,7 @@ internal sealed class MascotWindow : Window
         Item("Conectar celular (mesmo Wi-Fi)", ConnectPhone);
         Item("Desconectar celular", () => { phone?.Dispose(); phone=null; pending=null; });
         var art=Group("Cartelas");
-        Item("Usar cartelas 3.4", BuiltIn,art);
+        Item("Usar cartelas 3.5 • Chibi original", ()=>{Doll.Articulated=false;BuiltIn();armario?.SelectLook(closet.Current);},art);
         Item("Importar cartelas antigas nesta sessão…", ImportSprite,art);
         Item("Colar imagem da área de transferência", Paste,art);
         Item("Abrir pasta das cartelas", OpenAlbum,art);
@@ -267,6 +267,13 @@ internal sealed class MascotWindow : Window
             menu.Opened+=(_,_)=>choice.IsChecked=read();
             options.Items.Add(choice);
         }
+        Toggle("Usar estilo 3.4 nesta sessão",()=>Doll.Articulated,v=>
+        {
+            if(Doll.Articulated==v)return;
+            Doll.Articulated=v;closet.Clear();shownFrame=-1;
+            if(armario!=null){armario.Close();OpenCloset();}
+            RenderFrame();
+        });
         Toggle("Dançar com Spotify",()=>spotify.Enabled,v=>spotify.Enabled=v);
         Toggle("Resgate aleatório",()=>rescueEnabled,v=>rescueEnabled=v);
         Item("Restaurar roupa original",()=>{try{Wear(new int[12]);armario?.SelectLook(closet.Current);}catch(Exception ex){Error(ex);}},options);
@@ -340,7 +347,7 @@ internal sealed class MascotWindow : Window
     private int Use(BitmapSource sheet)
     {
         if(Extras.IsEmbeddedArt(sheet))
-            throw new InvalidDataException("Essa cartela já vem na versão 3.4. Para recuperar as poses da 2.0, selecione Eduarda-96.png ou os dois arquivos Movimentos e Brincadeiras.");
+            throw new InvalidDataException("Essa cartela já vem na versão 3.5. Para recuperar as poses da 2.0, selecione Eduarda-96.png ou os dois arquivos Movimentos e Brincadeiras.");
         int kind=Atlas.Identify(sheet);
         var contents=Atlas.Slice(sheet,kind);
         switch(kind)

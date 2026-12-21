@@ -94,7 +94,7 @@ internal sealed class Armario : Window
     }
     internal Armario(int[] current,Func<int,ImageSource> get,Action<int[]> commit,bool loadSaved=true)
     {
-        Title="Armário da Eduarda  •  3.4";WindowStartupLocation=WindowStartupLocation.CenterScreen;
+        Title="Armário da Eduarda  •  3.5";WindowStartupLocation=WindowStartupLocation.CenterScreen;
         Background=Ink("fff9f6");FontFamily=new FontFamily("Segoe UI");UseLayoutRounding=true;
         Width=Math.Min(808,SystemParameters.WorkArea.Width); Height=Math.Min(699,SystemParameters.WorkArea.Height);
         ResizeMode=ResizeMode.CanMinimize;Topmost=true;

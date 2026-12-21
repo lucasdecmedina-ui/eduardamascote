@@ -57,7 +57,7 @@ internal static class Extras
         }
     }
 
-    internal static string Folder=>Path.Combine(Album.Art,"3.4");
+    internal static string Folder=>Path.Combine(Album.Art,"3.5");
     internal static void Organize()
     {
         foreach(string dir in new[]{Folder,Bundle})
