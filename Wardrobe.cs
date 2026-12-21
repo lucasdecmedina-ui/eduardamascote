@@ -93,8 +93,7 @@ internal sealed partial class Wardrobe
             double u=(x-X)*Cos+(y-Y)*Sin,v=(y-Y)*Cos-(x-X)*Sin;
             var depth=v+Height;
             double cross=Math.Abs(u)/(depth<0?Width*.76:Width);
-            if(cross>1 || depth>2*Height+1 || depth< -25)return (1000,-99,0);
-            if(depth>=0 && cross*cross+v*v/(Height*Height)>1.35)return (1000,-99,0);
+            if(cross>1.27 || depth>2*Height+4 || depth< -31)return (1000,-99,0);
             return (cross*cross+v*v/(Height*Height),(int)Math.Round(depth),(int)Math.Round(u));
         }
     }
@@ -243,6 +242,10 @@ internal sealed partial class Wardrobe
     private static BitmapSource Draw(ImageSource src,int i,int[] look)
     {
         if(Doll.BuiltIn(src,i))return Doll.Render(i,look);
+        return Classic(src,i,look);
+    }
+    internal static BitmapSource Classic(ImageSource src,int i,int[] look,int zoom=1)
+    {
         var p=Poses.Map[i];
         bool side=i is (>=6 and <18) or 119;
         var original=new byte[240*190*4];
@@ -256,12 +259,16 @@ internal sealed partial class Wardrobe
             bmp.Render(v);bmp.CopyPixels(original,960,0);
         }
         var pix=(byte[])original.Clone();
-        DressLayers(i,p,look,original,pix);
+        bool clothes=look[0]!=0||look[1]!=0||look[2]!=0||look[3]!=0||look[4]!=0||look[5]!=0||look[9]==3||look[10]!=0;
+        if(clothes)DressLayers(i,p,look,original,pix);
         var body=BitmapSource.Create(240,190,96,96,PixelFormats.Pbgra32,null,pix,960);
         var visual=new DrawingVisual();
+        RenderOptions.SetBitmapScalingMode(visual,BitmapScalingMode.HighQuality);
         using(var d=visual.RenderOpen())
         {
+            d.PushTransform(new ScaleTransform(zoom,zoom));
             d.DrawImage(body,new Rect(0,32,240,190));
+            if(clothes && LooseShoes(i,look)) Footwear(d,i,p,look,original);
             if(i!=41)
             {
                 if(look[6]!=0 && i is not (>=99 and <=102))
@@ -272,10 +279,10 @@ internal sealed partial class Wardrobe
                     d.Pop();d.Pop();
                 }
                 d.PushTransform(new TranslateTransform(p.EyeX+(side?16:0),32+p.EyeY));
-                d.PushTransform(new RotateTransform(p.Roll));
+                d.PushTransform(new RotateTransform(Math.Abs(p.Roll)<=8 ? 0:p.Roll-Math.Sign(p.Roll)*6));
                 if(look[8]!=0 && i is not (>=162 and <=167) && i is not (>=99 and <=102) && i!=119)
                 {
-                    d.PushTransform(new ScaleTransform(.87,.85));
+                    d.PushTransform(new ScaleTransform(.84,.79));
                     Glasses(d,look[8],side);d.Pop();
                 }
                 if(!side && look[9] is 1 or 4 or 5)
@@ -287,8 +294,9 @@ internal sealed partial class Wardrobe
                 }
                 d.Pop();d.Pop();
             }
+            d.Pop();
         }
-        var result=new RenderTargetBitmap(240,222,96,96,PixelFormats.Pbgra32);
+        var result=new RenderTargetBitmap(240*zoom,222*zoom,96,96,PixelFormats.Pbgra32);
         result.Render(visual);result.Freeze();return result;
     }
     private static void Hat(DrawingContext d,int type,int shade,bool side)
@@ -305,7 +313,7 @@ internal sealed partial class Wardrobe
     {
         string color=type switch {2=>"dfa252",3=>"da4b85",5=>"ba90f7",_=>"282235"};
         bool dark=type>=4;
-        var line=new Pen(Px.Ink(color),type>=3?3.5:2.2);
+        var line=new Pen(Px.Ink(color),type>=4?2.7:2.1);
         foreach(int x in new[]{-19,19})
         {
             if(side && x>0)continue;
@@ -314,7 +322,8 @@ internal sealed partial class Wardrobe
             else d.DrawRoundedRectangle(lens,line,new Rect(x-17,-12,34,25),8,8);
             if(dark)Px.Line(d,"d3cde9",x-10,0,x-5,-6,2);
         }
-        if(!side)Px.Line(d,color,-4,-3,4,-3,3);Px.Line(d,color,-39,-6,-49,-10,3);
-        if(!side)Px.Line(d,color,36,-6,43,-10,3);
+        if(!side)Px.Line(d,color,-4,-3,4,-3,2);
+        Px.Line(d,color,-34,-4,-49,1,2);
+        if(!side)Px.Line(d,color,34,-4,37,-5,2);
     }
 }

@@ -66,8 +66,16 @@ internal sealed partial class Doll
     private void Piece(int slot,double x,double y,double w,double h)
         =>d.DrawImage(Catalog.Get(slot,v[slot],v[slot+1]).Art,new Rect(x,y,w,h));
     private Doll(DrawingContext ctx,int n,int[] look){d=ctx;i=n;v=look;Plan();}
+    // The illustrated poses are the default. The articulated 3.4 model is
+    // optional and never replaces the source frames or the user's outfit.
+    internal static bool Articulated {get;set;}
     internal static BitmapSource Render(int n,int[] look,int zoom=1)
     {
+        if(!Articulated)
+        {
+            var src=n<96 ? Extras.Base[n] : n<192 ? Extras.Frames[n-96] : Glide.Frames[n-192];
+            return Wardrobe.Classic(src,n,look,zoom);
+        }
         var visual=new DrawingVisual();
         RenderOptions.SetBitmapScalingMode(visual,BitmapScalingMode.HighQuality);
         using(var dc=visual.RenderOpen())

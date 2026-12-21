@@ -255,7 +255,7 @@ internal sealed class MascotWindow : Window
         Item("Conectar celular (mesmo Wi-Fi)", ConnectPhone);
         Item("Desconectar celular", () => { phone?.Dispose(); phone=null; pending=null; });
         var art=Group("Cartelas");
-        Item("Usar cartelas 3.4", BuiltIn,art);
+        Item("Usar cartelas 3.5 • Chibi original", ()=>{BuiltIn();SelectModel(false,true);},art);
         Item("Importar cartelas antigas nesta sessão…", ImportSprite,art);
         Item("Colar imagem da área de transferência", Paste,art);
         Item("Abrir pasta das cartelas", OpenAlbum,art);
@@ -267,6 +267,7 @@ internal sealed class MascotWindow : Window
             menu.Opened+=(_,_)=>choice.IsChecked=read();
             options.Items.Add(choice);
         }
+        Toggle("Usar estilo 3.4 nesta sessão",()=>Doll.Articulated,v=>SelectModel(v));
         Toggle("Dançar com Spotify",()=>spotify.Enabled,v=>spotify.Enabled=v);
         Toggle("Resgate aleatório",()=>rescueEnabled,v=>rescueEnabled=v);
         Item("Restaurar roupa original",()=>{try{Wear(new int[12]);armario?.SelectLook(closet.Current);}catch(Exception ex){Error(ex);}},options);
@@ -340,7 +341,7 @@ internal sealed class MascotWindow : Window
     private int Use(BitmapSource sheet)
     {
         if(Extras.IsEmbeddedArt(sheet))
-            throw new InvalidDataException("Essa cartela já vem na versão 3.4. Para recuperar as poses da 2.0, selecione Eduarda-96.png ou os dois arquivos Movimentos e Brincadeiras.");
+            throw new InvalidDataException("Essa cartela já vem na versão 3.5. Para recuperar as poses da 2.0, selecione Eduarda-96.png ou os dois arquivos Movimentos e Brincadeiras.");
         int kind=Atlas.Identify(sheet);
         var contents=Atlas.Slice(sheet,kind);
         switch(kind)
@@ -1074,6 +1075,96 @@ internal sealed class MascotWindow : Window
         }
         var bitmap=new RenderTargetBitmap(1080,810,96,96,PixelFormats.Pbgra32);bitmap.Render(visual);
         MotionChecks.Save(bitmap,"queda.jpg");
+        if(Environment.GetEnvironmentVariable("EDUARDA_CAPTURE")=="1")CaptureChibi();
+    }
+
+    // Capture a short, repeatable sample of the actual window for visual
+    // regression checks. Only runs on a test build with the flag enabled.
+    private void CaptureChibi()
+    {
+        var gif=new GifBitmapEncoder();
+        void Record(Mood scene,int length,int[] look)
+        {
+            closet.Set(look,false);shownFrame=-1;
+            if(scene==Mood.Fall)flight.Begin(450,1);
+            Change(scene,6000);
+            for(int n=0;n<length;n++)
+            {
+                double t=n*.08;
+                if(scene==Mood.Fall)flight.Step(.08,1);
+                entered=DateTime.UtcNow.AddSeconds(-t);
+                until=entered.AddSeconds(5.8);
+                RenderFrame();
+                root.Measure(new Size(252,252));root.Arrange(new Rect(0,0,252,252));root.UpdateLayout();
+                var snap=new RenderTargetBitmap(252,252,96,96,PixelFormats.Pbgra32);
+                var bg=new DrawingVisual();
+                using(var dc=bg.RenderOpen())dc.DrawRectangle(Px.Ink("f5eafb"),null,new Rect(0,0,252,252));
+                snap.Render(bg);snap.Render(root);
+                // Don't dither the solid backdrop or the fine lines between the eyes.
+                var palette=new BitmapPalette(snap,256);
+                var bgra=new byte[252*252*4];snap.CopyPixels(bgra,252*4,0);
+                var indices=new byte[252*252];
+                var nearest=new int[32768];var colors=palette.Colors.ToArray();
+                for(int k=0;k<indices.Length;k++)
+                {
+                    int b=bgra[4*k],g=bgra[4*k+1],r=bgra[4*k+2];
+                    int bucket=(r>>3)*1024+(g>>3)*32+(b>>3);
+                    if(nearest[bucket]==0)
+                    {
+                        int best=int.MaxValue;
+                        for(int m=0;m<colors.Length;m++)
+                        {
+                            int dr=colors[m].R-r,dg=colors[m].G-g,db=colors[m].B-b;
+                            int distance=dr*dr+2*dg*dg+db*db;
+                            if(distance<best){best=distance;nearest[bucket]=m+1;if(best==0)break;}
+                        }
+                    }
+                    indices[k]=(byte)(nearest[bucket]-1);
+                }
+                var frame=BitmapSource.Create(252,252,96,96,PixelFormats.Indexed8,palette,indices,252);
+                gif.Frames.Add(BitmapFrame.Create(frame));
+            }
+        }
+        Record(Mood.Wave,18,new int[12]);
+        var star=(int[])Catalog.Featured[0].Clone();star[8]=0;
+        Record(Mood.Walk,16,star);
+        Record(Mood.Dance,20,star);
+        Record(Mood.Dog,30,new[]{11,0,12,0,5,0,0,0,1,0,2,0});
+        Record(Mood.Fall,34,new[]{6,7,6,6,3,2,0,0,0,0,0,0});
+        using var stream=new MemoryStream();
+        gif.Save(stream);var bytes=stream.ToArray();
+        int offset=13+((bytes[10]&128)==0?0:3*(2<<(bytes[10]&7)));
+        using(var dest=File.Create("chibi.gif"))
+        {
+            dest.Write(bytes,0,offset);
+            dest.Write(new byte[]{33,255,11});
+            dest.Write(System.Text.Encoding.ASCII.GetBytes("NETSCAPE2.0"));
+            dest.Write(new byte[]{3,1,0,0,0});
+            // WPF may drop frame delays. Write an explicit 80 ms before each full frame.
+            while(offset<bytes.Length&&bytes[offset]!=0x3b)
+            {
+                int start=offset;
+                int block=bytes[offset++];
+                if(block==0x21)offset++;
+                else if(block==0x2c)
+                {
+                    int packed=bytes[offset+8];
+                    offset+=10+((packed&128)!=0?3*(2<<(packed&7)):0);
+                }
+                else throw new InvalidDataException("GIF block");
+                while(bytes[offset]!=0)offset+=1+bytes[offset];
+                offset++;
+                if(block==0x2c)
+                {
+                    dest.Write(new byte[]{33,249,4,4,8,0,0,0});
+                    dest.Write(bytes,start,offset-start);
+                }
+            }
+            dest.WriteByte(0x3b);
+        }
+        using var src=File.OpenRead("chibi.gif");
+        var decoded=new GifBitmapDecoder(src,BitmapCreateOptions.None,BitmapCacheOption.OnLoad);
+        if(decoded.Frames.Count!=118)throw new InvalidDataException("GIF frames");
     }
 
     private ImageSource OutfitSource(int i)=>i<96?frames[i]:i<192?Extras.Frames[i-96]:Glide.Frames[i-192];
@@ -1094,6 +1185,18 @@ internal sealed class MascotWindow : Window
         }
         catch(Exception ex){Error(ex);}
     }
+    private void SelectModel(bool articulated,bool refresh=false)
+    {
+        if(Doll.Articulated==articulated&&!refresh)return;
+        Doll.Articulated=articulated;closet.Clear();shownFrame=-1;
+        if(armario!=null)
+        {
+            var draft=armario.Draft;
+            armario.Close();OpenCloset();armario?.SelectLook(draft);
+        }
+        RenderFrame();
+    }
+
     private void OpenCloset()
     {
         if(armario!=null)

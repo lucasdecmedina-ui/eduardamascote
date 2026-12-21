@@ -74,6 +74,7 @@ internal sealed class Armario : Window
     private readonly StackPanel editor=new();
     private readonly UniformGrid favorites=new(){Columns=3,Rows=2};
     private int[] look;
+    internal int[] Draft => (int[])look.Clone();
     private int[][] saved=Array.Empty<int[]>();
     private int section,sub,pose;
     private bool Dress=>look[0] is >=13 and <=17;
@@ -94,7 +95,7 @@ internal sealed class Armario : Window
     }
     internal Armario(int[] current,Func<int,ImageSource> get,Action<int[]> commit,bool loadSaved=true)
     {
-        Title="Armário da Eduarda  •  3.4";WindowStartupLocation=WindowStartupLocation.CenterScreen;
+        Title="Armário da Eduarda  •  3.5";WindowStartupLocation=WindowStartupLocation.CenterScreen;
         Background=Ink("fff9f6");FontFamily=new FontFamily("Segoe UI");UseLayoutRounding=true;
         Width=Math.Min(808,SystemParameters.WorkArea.Width); Height=Math.Min(699,SystemParameters.WorkArea.Height);
         ResizeMode=ResizeMode.CanMinimize;Topmost=true;

@@ -56,6 +56,12 @@ internal sealed partial class Doll
             Piece(2,cx-half,0,2*half,end);Pop(3);
         }
     }
+    internal static void PaintShoe(DrawingContext dc,int frame,int[] look,int side)
+    {
+        var painter=new Doll(dc,frame,look);
+        painter.profile=frame is >=6 and <=17 or 119;
+        painter.Shoe(side);
+    }
     private void Shoe(int side)
     {
         // Both sneakers use a single, complete toe and sole. No source shoe
