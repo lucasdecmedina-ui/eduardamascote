@@ -1,5 +1,4 @@
 using System;
-using System.Windows.Media;
 
 namespace EduardaMascote;
 
@@ -7,6 +6,7 @@ internal sealed partial class Wardrobe
 {
     // Draw into each pose's actual silhouette. The garment coordinates are
     // anchored at the waist, with distinct origins and axes for the two legs.
+    private static readonly int[] HeartRows={0x66,0xff,0xff,0x7e,0x3c,0x18,0,0};
     private static void DressLayers(int i,Pose p,int[] look,byte[] original,byte[] output)
     {
         if(i is >=120 and <132)return; // Chanel only
@@ -19,7 +19,7 @@ internal sealed partial class Wardrobe
         bool bare=tube||top is 3 or 11 or 12 or 13 or 15 or 17 or 19;
         bool changeTop=top!=0||look[1]!=0||look[9]==3;
         bool changeLeg=skirt||bottom!=0||look[3]!=0;
-        bool changeFoot=shoe!=0||look[5]!=0;
+        bool changeFoot=shoe!=0||look[5]!=0||changeLeg||changeTop||sock!=0;
         var shirt=Catalog.Get(0,top,look[1]);
         var pants=dress?shirt:Catalog.Get(2,bottom,look[3]);
         var shoes=Catalog.Get(4,shoe,look[5]);
@@ -79,8 +79,8 @@ internal sealed partial class Wardrobe
                 }
                 if(look[9]==3&&Math.Abs(u+8)<5&&y>=-22&&y<=-15)
                 {
-                    int row=y+22;int[] heart={0x66,0xff,0xff,0x7e,0x3c,0x18,0,0};
-                    if((heart[row]&(1<<(int)(u+12)))!=0)Pixel(output,at,252,76,117);
+                    int row=y+22;
+                    if((HeartRows[row]&(1<<(int)(u+12)))!=0)Pixel(output,at,252,76,117);
                 }
                 continue;
             }
@@ -92,6 +92,33 @@ internal sealed partial class Wardrobe
             double depth=-(x-f.X)*f.Sin+(y-f.Y)*f.Cos+f.Height;
             bool inFoot=Math.Abs(across)<=f.Width+1&&depth>=0&&depth<=2*f.Height+1&&y>=1&&!tucked;
             if(i is >=144 and <=148&&x>=0)inFoot=false;
+            // New outlines for heeled shoes, combat boots and low-cut flats.
+            // Only replace an unobstructed foot. Bent legs keep the painted edges.
+            bool flat=f.Cos>.97&&flare&&!side&&i is not 27 and not 115;
+            if(changeFoot&&flat&&y>9&&Math.Abs(across)<=f.Width+1)
+            {
+                double height=shoe switch{2=>9,3=>5,6 or 7 or 8=>3,9 or 10=>-3,_=>1};
+                double v=(depth+height)/(2*f.Height+height+1);
+                double tx=.5+across/(2*f.Width+2);
+                if(!isL)tx=1-tx;
+                if(v>=0&&v<=1&&(neutral||a<40)&&shoes.Paint(output,at,tx,v))continue;
+                if(inFoot&&neutral&&shoe is >=6 and <=11)
+                {
+                    if(depth<7&&Math.Abs(across)<10)
+                    {
+                        if(socks==null||!socks.Paint(output,at,Math.Clamp(tx,.16,.84),.44))
+                            SkinAt(output,at,74,depth<2);
+                    }
+                    else if(depth>=7||Math.Abs(across)>=10)
+                    {
+                        // Trim the old, wider trainer only at the outer contour.
+                        if(Math.Abs(across)>9||depth>=12)
+                            output[at]=output[at+1]=output[at+2]=output[at+3]=0;
+                        else shoes.Paint(output,at,Math.Clamp(tx,.25,.75),.68);
+                    }
+                    continue;
+                }
+            }
             // Preserve the ball, pets, phone, hands and ink in front.
             bool ink=neutral && (r<151||inFoot);
             if(!ink&&!(skirt&&flare))continue;
@@ -100,7 +127,7 @@ internal sealed partial class Wardrobe
                 if(changeFoot)
                 {
                     double tx=.5+across/(2*f.Width+1);
-                    if(!isL||side&&isL)tx=1-tx;
+                    if(!isL||side)tx=1-tx;
                     double sy=depth/(2*f.Height+1);
                     if(shoe is 2 or 3)sy=.2+sy*.8;
                     if(!shoes.Paint(output,at,tx,sy))
@@ -113,7 +140,7 @@ internal sealed partial class Wardrobe
             if(!changeLeg)continue;
             if(skirt||shortLeg)
             {
-                double length=(shortLeg?15:bottom==10||dress?24:bottom==12?18:21);
+                double length=(shortLeg?15:bottom==10||dress?23:bottom==12?17:19);
                 if(sitting||rolled)length=Math.Min(length,Math.Max(11,Math.Max(leftAnkle,rightAnkle)+3));
                 if(side)length-=2;
                 double t=(y+.4)/length;
@@ -130,7 +157,8 @@ internal sealed partial class Wardrobe
                 if(!ink||inFoot)continue;
                 if(t<.71 || sitting||tucked)
                 {
-                    if(light>24)pants.Paint(output,at,Math.Clamp(u,.23,.77),dress?cut+(1-cut)*Math.Clamp(t,.11,.86):Math.Clamp(t,.11,.83),shadow*.82);
+                    double fold=sitting?Math.Clamp((y+1.0)/Math.Max(12,187-p.Waist),.12,.96):Math.Clamp(t,.11,.83);
+                    if(light>24)pants.Paint(output,at,Math.Clamp(u,.18,.82),dress?cut+(1-cut)*fold:fold,shadow*.87);
                     continue;
                 }
                 if(light<=24)continue;
@@ -156,6 +184,10 @@ internal sealed partial class Wardrobe
                 double z=Math.Clamp((y+.4)/7,0,1);
                 u=Math.Clamp((.5+x/59.0)*(1-z)+u*z,.02,.98);
                 v=Math.Clamp(y/29.0*(1-z)+v*z,.02,.965);
+                if(sitting)
+                {
+                    u=Math.Clamp(.5+x/97.0,.08,.92);v=Math.Clamp(y/(190.0-p.Waist),.05,.94);
+                }
                 if(!pants.Paint(output,at,u,v,shadow))
                     pants.Paint(output,at,Math.Clamp(u,.21,.79),v,shadow*.91);
             }

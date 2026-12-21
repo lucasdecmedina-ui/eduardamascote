@@ -35,6 +35,23 @@ nav{position:sticky;top:0;z-index:4;padding:4px;border-radius:16px;background:#f
 #apply{margin:0}#pieceLabel{font-size:16px}
 @media(min-width:390px){#poses{display:flex}}
 @media(max-height:570px){#stage:not(.compact){position:relative}}
+#featured,#items{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#featured{margin:6px 0 12px}
+#featured button,#items button{display:flex;align-items:center;justify-content:center;min-width:0;flex-direction:column;padding:6px 2px;font-size:12px;font-weight:650;gap:4px;line-height:1.2;overflow-wrap:anywhere;border-radius:13px}
+#featured button{flex-direction:column-reverse;background:#f5edff}
+#featured button:nth-child(odd){background:#ffeaf0}
+#items button{flex-direction:column-reverse;min-height:42px}
+#featured .active{box-shadow:inset 0 0 0 2px #9f335d;color:#912954}
+#featured .previewPair{display:flex;gap:0}
+.tile{display:block;width:39px;height:39px;background-size:1000% 600%;background-repeat:no-repeat;image-rendering:pixelated}
+#featured .tile{width:clamp(23px,8vw,36px);height:clamp(23px,8vw,36px)}
+#pieceLabel{margin:6px 0 8px}
+#looksTitle{font-size:14px;margin:7px 0 5px}
+#poses{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+#poses button{flex:none;font-size:11.5px;padding:5px 6px}
+#lines button{padding:6px 4px;font-size:11.8px}
+#closet #category button{font-size:12px}
+@media (max-width:355px){#items{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style></head>
 <body><main><header><h1><span class="heart"></span>Eduarda</h1><button class="status" id="conn">Conectar</button></header>
 <section id="pair"><div class="pairIcon"><span class="heart"></span></div><h2>Vamos conectar?</h2><p>Use o mesmo Wi-Fi do computador. Clique com o botão direito na mascote e escolha <b>Conectar celular</b>.</p><button id="scan" class="primary" hidden>Ler QR Code</button><label for="link">Ou cole o link que aparece no PC</label><input id="link" type="password" placeholder="http://192.168…" autocomplete="off" spellcheck="false"><button id="connect" class="primary">Conectar ao PC</button><span id="error" role="alert"></span><button id="back" class="text" hidden>Voltar</button></section>
@@ -45,7 +62,7 @@ nav{position:sticky;top:0;z-index:4;padding:4px;border-radius:16px;background:#f
 <div id="emotes" class="grid"></div><button id="send" class="primary">Enviar recado ♡</button>
 <button class="notice" id="replyMe"><span class="icon">📱</span><span>Me responde no WhatsApp!<small>Ela vai mostrar o celular com cara de brava.</small></span><span class="arrow">→</span></button></section>
 <section id="actions" hidden><h2>Ações</h2><p>Toque para animar a mascote no PC.</p><div id="actionList"></div></section>
-<section id="closet" hidden><div id="poses" aria-label="Poses do provador"></div><div id="category" aria-label="Seções"></div><div id="lines"></div><h3 id="pieceLabel">Modelo</h3><p id="cover" hidden>Escolha uma peça para trocar o vestido por blusa e parte de baixo.</p><div class="chips" id="items"></div><div id="dyes"><h3 class="row">Cor da peça <span id="shade"></span></h3><div id="palette"></div></div>
+<section id="closet" hidden><div id="poses" aria-label="Poses do provador"></div><h3 id="looksTitle">Coleção Y2K · Looks prontos</h3><div id="featured"></div><div id="category" aria-label="Seções"></div><div id="lines"></div><h3 id="pieceLabel">Modelo</h3><p id="cover" hidden>Escolha uma peça para trocar o vestido por blusa e parte de baixo.</p><div class="chips" id="items"></div><div id="dyes"><h3 class="row">Cor da peça <span id="shade"></span></h3><div id="palette"></div></div>
 <div class="row" id="dressTools"><button class="text" id="random">Sortear look</button><button class="text" id="reset">Original</button><button id="save" class="text">Salvar look</button></div>
 <div class="bar"><button id="apply" class="primary">Vestir no PC</button></div>
 <div id="saved"></div></section><p class="foot" id="note"></p></div>
@@ -59,7 +76,7 @@ const actions=[
 ['Dia a dia',[['noodles','🍜','Cup Noodles'],['scroll','🎵','TikTok'],['selfie','🤳','Selfies'],['makeup','💄','Maquiagem'],['boss','😎','Like a boss'],['stretch','🌤️','Espreguiçar'],['sleep','💤','Soneca'],['cola','🥤','Coca Zero'],['offer','🤍','Monster']]],
 ['Brincadeiras',[['dance','🎶','Dançar'],['doll','🎀','Boneca'],['rope','🪢','Corda'],['flex','💪','Muque'],['watch','👀','Apontar']]]];
 // Each model has a stable ID. Dresses cover the lower piece without erasing its colour.
-const limits=[19,16,13,16,12,16,8,16,6,6,6,16];
+const limits=[20,16,16,16,12,16,8,16,6,6,6,16];
 function normalize(a){
  if(!Array.isArray(a)||![10,12].includes(a.length)||!a.every((x,i)=>Number.isInteger(x)&&x>=0&&x<limits[i]))return null;
  const b=Array(12).fill(0);b.splice(0,a.length,...a);if(b[9]===2)b[9]=0;return b
@@ -75,10 +92,10 @@ const groups=[
 const wardrobe={
  'Camisas':[0,1,[[0,'Básica'],[6,'Gola polo'],[1,'Listrada'],[4,'Xadrez'],[5,'Coração'],[2,'Jaqueta'],[3,'Gola alta']]],
  'Tomara que caia':[0,1,[[7,'Faixa lisa'],[8,'Com laço'],[9,'Xadrez punk']]],
- 'Bad girl 2000':[0,1,[[10,'Estrela pop'],[11,'Borboleta'],[12,'Zebra'],[18,'Baby tee']]],
+ 'Bad girl 2000':[0,1,[[10,'Estrela pop'],[11,'Borboleta'],[12,'Zebra'],[18,'Asas'],[19,'Cerejinha']]],
  'Vestidos':[0,1,[[13,'Evasê'],[14,'Plissado'],[15,'Xadrez'],[16,'Sem alça com renda'],[17,'Retrô com cinto']]],
- 'Calças':[2,3,[[0,'Cargo'],[1,'Esportiva'],[6,'Jeans'],[7,'Rasgada'],[8,'Utilitária'],[9,'Faixa lateral'],[5,'Short']]],
- 'Saias':[2,3,[[2,'Lisa'],[3,'Plissada'],[4,'Xadrez'],[10,'Babados'],[11,'Jeans com botões'],[12,'Reta']]],
+ 'Calças':[2,3,[[0,'Cargo'],[1,'Esportiva'],[6,'Jeans'],[7,'Rasgada'],[8,'Cargo jeans'],[14,'Punk'],[15,'Corações'],[9,'Faixa lateral'],[5,'Short']]],
+ 'Saias':[2,3,[[2,'Lisa'],[3,'Plissada'],[4,'Xadrez'],[10,'Babados'],[11,'Jeans com botões'],[12,'Com corrente'],[13,'Laço rosa']]],
  'Meias':[10,11,[[0,'Sem meia'],[1,'Soquete'],[2,'Cano alto'],[3,'Listrada'],[4,'Arrastão'],[5,'Rendada']]],
  'Tênis':[4,5,[[0,'Clássico'],[1,'Retrô'],[3,'Cano alto'],[4,'Biqueira clara'],[5,'Skate'],[2,'Coturno']]],
  'Saltos':[4,5,[[6,'Scarpin'],[7,'Com tira'],[8,'Dourado']]],
@@ -87,7 +104,31 @@ const wardrobe={
  'Óculos':[8,null,[[0,'Sem óculos'],[1,'Redondos'],[2,'Dourados'],[3,'Rosa'],[4,'Escuros'],[5,'Lilás']]],
  'Detalhes':[9,7,[[0,'Sem detalhe'],[1,'Presilha'],[3,'Coração'],[4,'Brinco'],[5,'Flor']]]
 };
-const poses=[['','De pé'],['walk','Andando'],['sit','Sentada'],['dance','Dançando'],['chanel','Chanel'],['wave','Acenando']];
+const featured=[[10,2,3,0,5,0,0,0,1,0,2,0],[10,2,8,6,5,0,0,0,1,0,0,0],[8,0,3,0,5,0,0,0,1,0,2,0],[8,0,8,6,5,0,0,0,1,0,0,0]];
+const tops=[0,1,2,3,4,5,6,7,8,9,10,11,12,15,16,17,18,19,13,14],bottoms=[8,9,0,1,2,6,10,11,12,13,3,4,5,7,14,15],dyes=[0,2,0,5,14,0,7,2,0,14,2,0,0,4,14,14,0,4,0,2,0,0,14,0,6,0,6,2,0,0,6,6,6,0,14,2,0,1,0,2,0,0,0,14,10,2,0,0,0,2,0,0,14,0,10,1,0,0,0,0];
+let art='';
+function indexFor(part,id){
+ if(part===0)return tops[id];if(part===2)return 20+bottoms[id];
+ if(part===4)return 36+id;if(part===6&&id)return 47+id;
+ if(part===10&&id)return 54+id;return -1;
+}
+function thumbnail(host,part,id){
+ const k=indexFor(part,id);if(!art||k<0)return;
+ const tile=document.createElement('span');tile.className='tile';
+ tile.setAttribute('aria-hidden','true');
+ tile.style.backgroundImage='url("data:image/png;base64,'+art+'")';
+ tile.style.backgroundPosition=(k%10*100/9)+'% '+(Math.floor(k/10)*20)+'%';
+ host.append(tile)
+}
+function quickLooks(){
+ const host=$('featured');host.replaceChildren();
+ featured.forEach((fit,i)=>{
+    const b=pick(host,['Pop','Skate','Renda','Urbana'][i],()=>{look=fit.slice();selectGroup(0);preview()},fit.join()===look.join());
+    const row=document.createElement('span');row.className='previewPair';
+    thumbnail(row,0,fit[0]);thumbnail(row,2,fit[2]);b.append(row)
+ })
+}
+const poses=[['','De pé'],['walk','Andando'],['sit','Sentada'],['dance','Dançando'],['chanel','Chanel'],['wave','Acenando'],['folha','Folhinha']];
 let group=0,kind='Camisas',pose='';
 const isDress=()=>look[0]>=13&&look[0]<=17;
 const colors=['292733','fff0dc','fa94ba','c63364','894ca1','b498fc','3a6fae','80cff4','26785f','9cdb91','ffbf49','f47740','81523e','aab3c4','df323b','162652'];
@@ -115,9 +156,9 @@ async function connect(url){
  if(!native){key=link.split('#key=')[1]||''; if(link && link.indexOf(location.origin+'/#key=')!==0){$('error').textContent='Abra o link do PC no navegador.';return}}
  $('error').textContent='Conectando…';$('connect').disabled=true;
  try{
- const r=await request('current');committed=normalize(r.look);if(!committed)throw err(400);if(r.look.length===10&&r.wardrobeVersion!==31)throw new Error("Atualize a Eduarda para a versão 3.1 no PC e leia o novo QR Code.");look=committed.slice();avatar=r.avatar;setAvatar(avatar);
+ const r=await request('current',{catalog:'33'});committed=normalize(r.look);if(!committed)throw err(400);if(r.wardrobeVersion!==33)throw new Error("Atualize a Eduarda para a versão 3.3 no PC e leia o novo QR Code.");art=typeof r.pieces==='string'&&/^[A-Za-z0-9+/]+=*$/.test(r.pieces)?r.pieces:'';look=committed.slice();avatar=r.avatar;setAvatar(avatar);
  if(native)save('eduarda-link',link);
- $('note').textContent=r.full?'':'No PC, selecione Cartelas → Usar cartelas 3.1.';
+ $('note').textContent=r.full?'':'No PC, selecione Cartelas → Usar cartelas 3.3.';
  home();tab('msg');
  }catch(e){link=previous;$('error').textContent=e.message;$('conn').textContent='Conectar';$('conn').classList.remove('online')}
  finally{$('connect').disabled=false}
@@ -179,12 +220,14 @@ function selectGroup(index){
  showItems();
 }
 function choose(id){
- const [part]=wardrobe[kind];
- if(part===2&&isDress())look[0]=0;
+ const [part,dye]=wardrobe[kind];
+ if(part===2&&isDress()){look[0]=0;look[1]=0}
+ if(dye!==null&&part!==9&&look[part]!==id)look[dye]=dyes[indexFor(part,id)]??0;
  look[part]=id;
  showItems();preview()
 }
 function showItems(){
+ quickLooks();
  const [part,dye,items]=wardrobe[kind],covered=isDress()&&part===2;
  for(const k of ['category','lines','items','palette'])$(k).replaceChildren();
  groups.forEach(([name],i)=>pick($('category'),name,()=>selectGroup(i),i===group));
@@ -193,7 +236,7 @@ function showItems(){
  $('pieceLabel').textContent=kind;
  $('cover').hidden=!covered;
  const has=items.some(([id])=>look[part]===id)&&!covered;
- items.forEach(([id,name])=>pick($('items'),name,()=>choose(id),!covered&&look[part]===id));
+ items.forEach(([id,name])=>thumbnail(pick($('items'),name,()=>choose(id),!covered&&look[part]===id),part,id));
  $('dyes').hidden=dye===null || !has || (look[part]===0&&[6,9,10].includes(part))||part===9&&[3,4,5].includes(look[part]);
  if(!$('dyes').hidden){
    $('shade').textContent=shades[look[dye]];

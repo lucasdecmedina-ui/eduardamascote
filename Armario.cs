@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Markup;
 using System.Windows.Input;
 
@@ -65,7 +66,7 @@ internal sealed class Armario : Window
     private readonly Func<int,ImageSource> source;
     private readonly Action<int[]> apply;
     private readonly Wardrobe preview=new();
-    private readonly Image display=new(){Width=244,Height=245,Stretch=Stretch.Uniform};
+    private readonly Image display=new(){Width=250,Height=270,Stretch=Stretch.Uniform};
     private readonly TextBlock poseLabel=Label("",13);
     private readonly TextBlock state=Label("",12);
     private readonly StackPanel editor=new();
@@ -134,7 +135,7 @@ internal sealed class Armario : Window
         wear.Background=Ink("472942");wear.Foreground=Brushes.White;wear.IsDefault=true;
         footer.Children.Add(wear);
         var collection=new StackPanel();
-        TitleRow(collection,"Coleção Y2K   ·   Looks prontos");
+        var label=Label("Coleção Y2K   ·   Looks prontos",14,true);label.Margin=new Thickness(4,4,4,4);collection.Children.Add(label);
         var picks=new UniformGrid{Columns=4,Margin=new Thickness(0,2,0,9)};
         string[] titles={"Pop","Skate","Renda","Urbana"};
         for(int k=0;k<4;k++)
@@ -158,7 +159,13 @@ internal sealed class Armario : Window
     private void DrawPose()
     {
         var (n,title)=Views[pose];poseLabel.Text=title;
-        display.Source=preview.Frame(source(n),n);
+        var img=preview.Frame(source(n),n);
+        if(img is BitmapSource b && b.PixelWidth==240)
+        {
+            int extra=b.PixelHeight==222 && look[6]==0?22:0;
+            display.Source=new CroppedBitmap(b,new Int32Rect(21,extra,198,b.PixelHeight-extra));
+        }
+        else display.Source=img;
     }
     private void DrawSaved()
     {
@@ -244,7 +251,7 @@ internal sealed class Armario : Window
         }
         bool covered=rack.Part==2&&Dress;
         TitleRow(editor,covered?"Escolha uma peça para tirar o vestido":rack.Name);
-        var items=new UniformGrid{Columns=rack.Pieces.Length<5?Math.Max(1,rack.Pieces.Length):4};editor.Children.Add(items);
+        var items=new UniformGrid{Columns=rack.Pieces.Length<=5?Math.Max(1,rack.Pieces.Length):rack.Pieces.Length<=8?4:5};editor.Children.Add(items);
         foreach(var (id,name) in rack.Pieces)
         {
             bool selected=!covered&&look[rack.Part]==id;
@@ -253,13 +260,13 @@ internal sealed class Armario : Window
             if(tile!=null)
             {
                 if(selected&&rack.Dye>=0)tile=Catalog.Get(rack.Part,id,look[rack.Dye]);
-                var pic=new Image{Source=tile.Art,Width=42*Math.Min(tile.Ratio,1),Height=42*Math.Min(1,1/tile.Ratio)};
-                box.Children.Add(new Border{Height=43,Child=pic});
+                var pic=new Image{Source=tile.Art,Width=40*Math.Min(tile.Ratio,1),Height=40*Math.Min(1,1/tile.Ratio)};
+                box.Children.Add(new Border{Height=40,Child=pic});
             }
             var caption=new TextBlock{Text=name,FontSize=11.6,TextWrapping=TextWrapping.Wrap,TextAlignment=TextAlignment.Center};
             box.Children.Add(caption);
             var button=Key(box,()=>Choose(rack,id),selected);
-            button.ToolTip=name;button.Padding=new Thickness(1,4,1,4);
+            button.ToolTip=name;button.Padding=new Thickness(1,3,1,3);
             items.Children.Add(button);
         }
         if(covered||rack.Dye<0 || !rack.Pieces.Any(v=>v.Id==look[rack.Part]) ||
