@@ -1,0 +1,17 @@
+name: Provador modular da Eduarda
+on:
+  push:
+    branches: [prova-chibi-modular]
+    paths:
+      - 'ensaio/**'
+      - '.github/workflows/provador.yml'
+permissions:
+  contents: read
+jobs:
+  provar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Conferir o protótipo no Chrome
+        run: node ensaio/testar.mjs

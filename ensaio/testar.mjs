@@ -1,0 +1,20 @@
+import {execFileSync} from "node:child_process"
+import {readFileSync as read, writeFileSync as save} from "node:fs"
+import {pathToFileURL} from "node:url"
+const send=(id,str)=>{for(let i=0;i<str.length;i+=4000) console.log("p_"+id+"="+str.slice(i,i+4000))}
+function chrome(html,w=1100,h=940){
+ save("banca.html",html)
+ const all=execFileSync('google-chrome',['--headless','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--disable-background-networking','--no-first-run','--allow-file-access-from-files','--window-size='+w+','+h,'--virtual-time-budget=15000','--dump-dom',pathToFileURL('banca.html').href],{encoding:'utf8',maxBuffer:32e6,stdio:['ignore','pipe','pipe']})
+ const packet=all.split('<body data-ok="yes">')[1]?.split('</body>')[0]
+ if(!packet)throw Error(all.slice(-350))
+ return JSON.parse(packet)
+}
+const template=read("ensaio/desenho.js","utf8")
+const data=chrome(`<!DOCTYPE html><meta charset="utf-8"><body><script>
+(async()=>{try{
+const images=await Promise.all(["Cartelas/Movimentos.png","Cartelas/Brincadeiras.png","Cartelas/Pouso.png","ensaio/pecas.png"].map(async src=>{let img=new Image();img.src=src;await img.decode();return img}))
+${template}
+document.body.setAttribute('data-ok','yes');document.body.textContent=JSON.stringify(result)
+}catch(e){document.body.textContent='EXCEPTION '+e.stack}})()
+</script>`)
+for(let [k,v] of Object.entries(data))send(k,v)
