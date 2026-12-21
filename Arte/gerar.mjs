@@ -22,4 +22,11 @@ document.body.setAttribute('data-ok','yes');document.body.textContent=JSON.strin
 }catch(e){document.body.textContent='EXCEPTION '+e.stack}})()
 </script>`)
 
-for(const [k,v] of Object.entries(data)) send(k,v)
+const prova=process.argv.includes("--prova")
+for(const [k,v] of Object.entries(data)){
+ if(k.startsWith("layer")){
+   const dest='Cartelas/Y2K-'+k.slice(5).padStart(2,'0')+'.png'
+   save(dest,Buffer.from(v,'base64'))
+   console.log("PROVA "+dest+" "+v.length)
+ }else if(prova)send(k,v)
+}

@@ -56,19 +56,19 @@ function rig(i){
 function protectedPart(i,x,y){
  const a=x-120,b=y-coords[i][6]
  switch(i){
- case 41:return x<104||y<131
+ case 41:return x<104||y<131||x>157
  case 42:return x>143
  case 43:return x>130&&y<175||x>142
  case 44:return x>136&&y<171||x>143
  case 45:case 46:case 47:return (x>123&&b< -2||x>137&&b<9)
- case 54:return x>122&&b<8
+ case 54:return x>122&&b<8&&x<151
  case 55:return x>135&&b< -5
  case 56:return x>124&&b< -2
- case 57:return x>112&&b<10
- case 58:case 59:return x>120&&b<5
+ case 57:return x>112&&x<145&&b<10
+ case 58:case 59:return x>120&&x<151&&b<5
  case 60:return (x-120)**2+(b+15)**2<218
- case 64:return x>140||x>131&&b<0
- case 65:return x>133
+ case 64:return x>148||x>131&&b<0
+ case 65:return x>137||x>130&&b<6
  case 78:return x>111&&x<138&&b<19
  case 79:case 80:return x>124&&b< -13
  case 81:case 82:return x>124&&b< -1
@@ -81,7 +81,7 @@ function protectedPart(i,x,y){
  case 144:case 145:case 146:case 147:case 148:return x>120&&x<159&&b> -21&&b<32
  case 156:case 157:case 158:case 159:case 160:case 161:return x>122&&b< -6
  case 162:case 163:return x>113&&b< -6
- case 168:case 169:case 170:case 171:case 172:case 173:return x>119&&x<154&&b<6
+ case 168:case 169:case 170:case 171:case 172:case 173:return x>122+.38*(-b)&&x<156+.36*(-b)&&b<2
  case 179:return x>115&&b< -5
  }
  return false
@@ -95,6 +95,7 @@ function geometry(i,src){
   if(a<165)continue
   if(protectedPart(i,x,y)){labels[j]=3;continue}
   let seam=y-Y-bound(axis*(x-hip),-6,6)
+  if([27,76,98,115].includes(i)&&x>hip+10&&seam>-1-(x-hip)*.4)seam=1
   let mid=hip+(neck-hip)*bound(-seam/h,0,1)
   const fabric=r>13&&v>10&&b>=10&&v>r*.72&&b>r*.66&&r-b>=-13&&r-v>=-9&&r-v<=21&&r-b<25&&r<=138
   if(r>135&&r-v>23&&r-b>27){labels[j]=4;continue}
@@ -182,7 +183,7 @@ function cloth(i,g,k,top){
    for(let j=0;j<labels.length;j++){
      let o=4*j+3;if(!m.data[o])continue
      let x=j%240,y=Math.floor(j/240),near=Math.abs(x-hip)<(flat?45:profile?28:29)
-     if(occlude(j)||(!labels[j]&&(!near||y<Y+3||k===1||k===2||g.pixels[o-3]>112||i===41||i===107)))m.data[o]=0
+     if(occlude(j)||(!labels[j]&&([36,38,39,40,44,43,64,65,187,186].includes(i)||!near||y<Y+3||k===1||k===2||g.pixels[o-3]>112||i===41||i===107)))m.data[o]=0
    }
    z.putImageData(m,0,0);d.drawImage(extras,0,0)
  }
@@ -193,7 +194,7 @@ function cloth(i,g,k,top){
 // a sole facing the viewer and a shoe in profile use distinct artwork.
 const pairs={
   30:[[106,179,32,17,0,0],[132,177,24,16,0,2]],
-  31:[[91,169,26,15,63,3]],32:[[98,174,24,15,64,3]],
+  31:[[92,171,26,15,63,3]],32:[[100,173,26,16,64,3]],
   33:[[138,157,30,20,-44,4],[167,151,31,18,-65,4]],
   34:[[96,179,23,14,0,2],[146,178,25,14,0,2]],
   36:[[140,169,33,18,-76,4],[166,166,32,18,-69,4]],
@@ -218,6 +219,8 @@ function anchorsFor(i,g){
    if(g.flat)ang=j?18:-17
    if(i===208)x=j?114:88
    if(i===70){x=j?133:113;w=23}
+   if(i===74&&j===1)view=1
+   if(i===115&&j===1)view=4
    let count=0,tx=0,ty=0
    for(let t=Math.max(Math.floor(y-11),g.y+1);t<=Math.min(189,y+11);t++)
    for(let a=x-16;a<=x+16;a++){
@@ -255,9 +258,22 @@ function supply(i,src){
  return Array.from({length:12},(_,id)=>id<8?cloth(i,g,id%4,id<4):kicks(i,g,id%4))
 }
 
+// A single transparent sheet per interchangeable garment. Only the body
+// rectangle is stored. The original face, hands and background remain live.
+const atlases=Array.from({length:12},()=>cvs(12*160,17*116))
+let count=0
 grid(i=>{
  const src=original(i),layers=supply(i,src)
- let d=ctx(src),k=(i%3===0?0:i%3===1?2:3)
- for(let a of [k,k+4,k+8])d.drawImage(layers[a],0,0)
+ const pos=i<120?i:i-12,x=160*(pos%12),y=Math.floor(pos/12)*116
+ layers.forEach((c,k)=>{
+    const d=ctx(atlases[k])
+    const y0=Math.max(74,coords[i][8]+16,coords[i][6]-38)
+    d.drawImage(c,40,y0,160,190-y0,x,y+y0-74,160,190-y0)
+ })
+ let d=ctx(src),k=i%4
+ for(let a of [k,k+4,k+8])d.drawImage(atlases[a],x,y,160,116,40,74,160,116)
+ count++
  return src
 })
+if(count!==204)throw Error("Poses")
+for(let k=0;k<12;k++)result['layer'+k]=url(atlases[k])
