@@ -1,0 +1,48 @@
+name: Downloads verificados da Eduarda 3.2
+on:
+  push:
+    branches: [downloads-v3.2.0]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publicar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Conferir e extrair o atualizador portátil
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "b94af8b1d3ed68d6134de3ef35182003238413aa"
+          curl --fail --silent --show-error --location --retry 3 --proto '=https' \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/17398874926/zip" -o EduardaMascote-Windows.zip
+          echo "8b92702997c0efd392c46864986d8aa32910aba7c8568b27ef44b2f7bb3db6b2  EduardaMascote-Windows.zip" | sha256sum --check
+          unzip -tq EduardaMascote-Windows.zip
+          unzip -Z1 EduardaMascote-Windows.zip
+          unzip -p EduardaMascote-Windows.zip EduardaMascote.exe > Atualizar-Eduarda-3.2.exe
+          test -s Atualizar-Eduarda-3.2.exe
+          unzip -Z1 EduardaMascote-Windows.zip | grep -Fx Cartelas/Pouso.png
+          sha256sum Atualizar-Eduarda-3.2.exe EduardaMascote-Windows.zip > SHA256SUMS.txt
+      - name: Distribuir os arquivos da mesma compilação
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! gh release view v3.2.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create v3.2.0 --repo "$GITHUB_REPOSITORY" \
+              --title "Eduarda 3.2 • Armário no PC e queda com folhinha" \
+              --notes "Feche a mascote antiga e abra Atualizar-Eduarda-3.2.exe para instalar em Documentos/eduarda. O executável portátil com as cinco cartelas também está no ZIP. A versão 3.2 traz o Armário no botão direito e 24 poses de queda e pouso. O aplicativo de Android da versão 3.1 continua compatível. Executável para Windows x64 sem assinatura digital." \
+              Atualizar-Eduarda-3.2.exe EduardaMascote-Windows.zip SHA256SUMS.txt
+          fi
+      - name: Conferir os dois links públicos sem login
+        run: |
+          set -euo pipefail
+          for file in Atualizar-Eduarda-3.2.exe EduardaMascote-Windows.zip; do
+            url="https://github.com/$GITHUB_REPOSITORY/releases/download/v3.2.0/$file"
+            curl -fsSL --retry 4 --retry-all-errors --proto '=https' "$url" -o "$file.check"
+            cmp "$file" "$file.check"
+            echo "Verificado $url"
+          done
