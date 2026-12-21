@@ -56,6 +56,7 @@ internal sealed partial class Wardrobe
     internal static byte[] Preview(ImageSource src,int[] look,int pose=0,int zoom=1)
     {
         var bmp=zoom==2&&Doll.BuiltIn(src,pose)?Doll.Render(pose,Normalize(look),2):Draw(src,pose,Normalize(look));
+        if(pose==201 && Doll.BuiltIn(src,pose))bmp=Effects.WithLeaf(bmp,zoom);
         var enc=new PngBitmapEncoder();
         enc.Frames.Add(BitmapFrame.Create(bmp));
         using var bytes=new MemoryStream();enc.Save(bytes);
@@ -260,7 +261,24 @@ internal sealed partial class Wardrobe
         }
         var pix=(byte[])original.Clone();
         bool clothes=look[0]!=0||look[1]!=0||look[2]!=0||look[3]!=0||look[4]!=0||look[5]!=0||look[9]==3||look[10]!=0;
-        if(clothes)DressLayers(i,p,look,original,pix);
+        bool fitted=clothes && Doll.BuiltIn(src,i) && !Doll.Articulated;
+        bool dress=look[0] is >=13 and <=17;
+        bool top=fitted && Modular.Id(0,look[0])>=0;
+        bool leg=fitted && !dress && Modular.Id(2,look[2])>=0;
+        bool shoe=fitted && Modular.Id(4,look[4])>=0;
+        if(clothes){
+            // A wardrobe can mix fitted and traditional pieces. Never let the
+            // old artist paint a slot that's already got a registered sprite.
+            var legacy=(int[])look.Clone();
+            if(top)legacy[0]=legacy[1]=0;
+            if(leg)legacy[2]=legacy[3]=legacy[10]=legacy[11]=0;
+            if(shoe)legacy[4]=legacy[5]=0;
+            if(legacy.Take(6).Any(x=>x!=0)||legacy[9]==3||legacy[10]!=0)
+                DressLayers(i,p,legacy,original,pix);
+            if(top)Modular.Paint(i,0,look,pix);
+            if(leg)Modular.Paint(i,2,look,pix);
+            if(shoe)Modular.Paint(i,4,look,pix);
+        }
         var body=BitmapSource.Create(240,190,96,96,PixelFormats.Pbgra32,null,pix,960);
         var visual=new DrawingVisual();
         RenderOptions.SetBitmapScalingMode(visual,BitmapScalingMode.HighQuality);
@@ -268,7 +286,7 @@ internal sealed partial class Wardrobe
         {
             d.PushTransform(new ScaleTransform(zoom,zoom));
             d.DrawImage(body,new Rect(0,32,240,190));
-            if(clothes && LooseShoes(i,look)) Footwear(d,i,p,look,original);
+            if(clothes && !shoe && LooseShoes(i,look)) Footwear(d,i,p,look,original);
             if(i!=41)
             {
                 if(look[6]!=0 && i is not (>=99 and <=102))

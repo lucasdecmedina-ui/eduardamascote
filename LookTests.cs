@@ -86,6 +86,20 @@ internal static class LookTests
             Doll.Render(n,blue).CopyPixels(x,960,0);Doll.Render(n,blueOther).CopyPixels(y,960,0);
             if(x.SequenceEqual(y)||!x.AsSpan(0,138*960).SequenceEqual(y.AsSpan(0,138*960)))throw new Exception("Calçado "+n);
         }
+        foreach(int a in Enumerable.Range(0,4))
+        foreach(int b in Enumerable.Range(0,4))
+        foreach(int c in Enumerable.Range(0,4)){
+            int[] mixed=Catalog.Featured[a].ToArray();
+            Array.Copy(Catalog.Featured[b],2,mixed,2,2);
+            Array.Copy(Catalog.Featured[c],4,mixed,4,2);
+            if(!Modular.Complete(mixed))throw new Exception("Y2K");
+            foreach(int n in new[]{0,7,37,77,201}){
+                var source=n>=192?Glide.Frames[n-192]:Extras.Base[n];
+                var bytes=Wardrobe.Preview(source,mixed,n);
+                if(bytes.Length<1200)throw new Exception("preview "+n);
+            }
+        }
+        Sheet(Catalog.Featured,new[]{0,7,37,77,47,183,201},"y2k.jpg");
         Sheet(new[]{match,blue}.Concat(Catalog.Featured).Concat(Fits.Take(2)).ToArray(),new[]{0,2,8,14,37,47,74,145,179,183,201,207},"looks.jpg");
         var clean=(int[])match.Clone();clean[8]=0;
         Sheet(new[]{new int[12],match,clean,blue},new[]{0,8,74,195,201,205},"prova.jpg",2);

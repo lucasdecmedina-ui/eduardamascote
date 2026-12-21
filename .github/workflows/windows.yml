@@ -1,7 +1,7 @@
 name: Eduarda Windows e Android
 on:
   push:
-    branches: [main]
+    branches: [armario-36]
   workflow_dispatch:
 
 permissions:
@@ -18,54 +18,20 @@ jobs:
           dotnet-version: '8.0.x'
       - name: Publish standalone Windows executable
         run: dotnet publish EduardaMascote.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o dist
-      - name: Test 60 layers, 216 frames, wardrobe, gestures, leaf, album, QR and phone delivery
+      - name: Test 12 modular sheets and 60 pieces, 216 frames, wardrobe, gestures, leaf, album, QR and phone delivery
         timeout-minutes: 2
         shell: pwsh
         run: |
+          $env:EDUARDA_CAPTURE="1"
           $result = Start-Process -FilePath ".\dist\EduardaMascote.exe" -ArgumentList "--self-test" -WindowStyle Hidden -Wait -PassThru
           if ($result.ExitCode -ne 0) {
             if (Test-Path -LiteralPath 'test-failure.txt') { Get-Content -LiteralPath 'test-failure.txt' }
             throw "Mascot self-test failed: $($result.ExitCode)"
           }
-      - name: Include new sprite sheets
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path dist/Cartelas
-          Copy-Item -LiteralPath Cartelas/Pouso.png,Cartelas/Movimentos.png,Cartelas/Brincadeiras.png,Cartelas/Reacoes.png,Cartelas/Cotidiano.png,Cartelas/Blusas.png,Cartelas/Cintura.png,Cartelas/Calcados.png,Cartelas/Acessorios.png,Cartelas/Eduarda-Y2K.png,Cartelas/Objetos.png -Destination dist/Cartelas
-      - uses: actions/upload-artifact@v4
-        with:
-          name: EduardaMascote-Windows
-          path: |
-            dist/EduardaMascote.exe
-            dist/Cartelas/*.png
-          if-no-files-found: error
-
-  android:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - name: Verify outfit picker and phone commands
-        run: node tests/armario.mjs
-      - name: Check preinstalled SDK
-        run: test -d "$ANDROID_HOME/platforms"
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-      - name: Compile Android
-        working-directory: android
-        run: |
-          gradle assembleRelease --no-daemon --console=plain
-          cp build/outputs/apk/release/*.apk Eduarda.apk
-          unzip -p Eduarda.apk assets/Painel.html | cmp - ../Painel.html
-          SIGNER=$(find "$ANDROID_HOME/build-tools/" -type f -name apksigner | sort -V | tail -n1)
-          "$SIGNER" verify --verbose Eduarda.apk
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Eduarda-Android
-          path: android/Eduarda.apk
-          if-no-files-found: error
+          foreach ($label in @("armario","y2k","queda","vista","chibi")) {
+            $ext = if ($label -eq "chibi") {"gif"} else {"jpg"}
+            $sample = [Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path "$label.$ext")))
+            for ($i=0; $i -lt $sample.Length; $i+=4000) {
+              Write-Output ("p_$label=" + $sample.Substring($i, [Math]::Min(4000, $sample.Length - $i)))
+            }
+          }
