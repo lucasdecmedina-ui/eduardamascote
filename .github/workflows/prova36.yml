@@ -1,0 +1,14 @@
+name: Prova de roupas da Eduarda
+on:
+  push:
+    branches: [oficina-modular-36]
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Conferir peças nas poses
+        run: node Arte/gerar.mjs --prova
