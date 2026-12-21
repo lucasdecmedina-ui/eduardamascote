@@ -71,7 +71,7 @@ internal sealed class Armario : Window
     private readonly Func<int,ImageSource> source;
     private readonly Action<int[]> apply;
     private readonly Wardrobe preview=new();
-    private readonly Image display=new(){Width=250,Height=251,Stretch=Stretch.Uniform};
+    private readonly Image display=new(){Width=250,Height=238,Stretch=Stretch.Uniform};
     private readonly Button glasses;
     private int lastPair=1;
     private bool enlarge,compare;
@@ -117,12 +117,12 @@ internal sealed class Armario : Window
         canvas.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(252)});
         canvas.ColumnDefinitions.Add(new ColumnDefinition());
         var left=new StackPanel();
-        var header=Label("Armário da Eduarda",23,true);header.Margin=new Thickness(2,0,0,13);
+        var header=Label("Armário da Eduarda",23,true);header.Margin=new Thickness(2,0,0,8);
         left.Children.Add(header);
         var stage=new StackPanel();
         RenderOptions.SetBitmapScalingMode(display,BitmapScalingMode.HighQuality);
         stage.Children.Add(display);
-        var turns=new DockPanel{Margin=new Thickness(8,2,8,9)};
+        var turns=new DockPanel{Margin=new Thickness(8,1,8,6)};
         var prev=Key("‹",()=>Move(-1));var next=Key("›",()=>Move(1));
         prev.ToolTip="Pose anterior";next.ToolTip="Próxima pose";
         prev.FontSize=next.FontSize=17;prev.Padding=next.Padding=new Thickness(12,2,12,3);

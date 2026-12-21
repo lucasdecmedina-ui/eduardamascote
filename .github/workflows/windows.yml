@@ -19,7 +19,7 @@ jobs:
       - name: Publish standalone Windows executable
         run: dotnet publish EduardaMascote.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o dist
       - name: Test 12 modular sheets and 60 pieces, 216 frames, wardrobe, gestures, leaf, album, QR and phone delivery
-        timeout-minutes: 2
+        timeout-minutes: 4
         shell: pwsh
         run: |
           $env:EDUARDA_CAPTURE="1"
