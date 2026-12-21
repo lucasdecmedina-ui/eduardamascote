@@ -35,8 +35,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "708a88e66ff7be82dd5cf34a5e5b0f1a9e2f2c54"
           if ! gh release view v3.1.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create v3.1.0 --repo "$GITHUB_REPOSITORY" --target 7ff4b6acfe04262089e6a1d83c38e12916b3db9c \
+            gh release create v3.1.0 --repo "$GITHUB_REPOSITORY" \
               --title "Eduarda 3.1" \
               --notes "No Windows x64, extraia EduardaMascote-Windows.zip e abra EduardaMascote.exe. As quatro cartelas já estão incluídas. No Android, instale Eduarda.apk ou use o QR Code no navegador. O APK é uma versão de teste pessoal. Os arquivos são os mesmos da compilação 50689291665." \
               EduardaMascote-Windows.zip Eduarda-Android.zip Eduarda.apk
