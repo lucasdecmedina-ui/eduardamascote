@@ -1,0 +1,53 @@
+name: Downloads verificados da Eduarda 3.5
+on:
+  push:
+    branches: [downloads-v3.5.0]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publicar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Conferir e extrair o atualizador portátil
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "68d5b1c022094d41d817054819a87b36cc189cbc"
+          curl --fail --silent --show-error --location --retry 3 --proto '=https' \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/17402329757/zip" -o EduardaMascote-Windows.zip
+          echo "9a1aab12a3e78bb75b89dd5148d4ca1753c37d3a5f52acbf32d99711e5839fae  EduardaMascote-Windows.zip" | sha256sum --check
+          unzip -tq EduardaMascote-Windows.zip
+          unzip -Z1 EduardaMascote-Windows.zip
+          unzip -p EduardaMascote-Windows.zip EduardaMascote.exe > Atualizar-Eduarda-3.5.exe
+          test -s Atualizar-Eduarda-3.5.exe
+          unzip -Z1 EduardaMascote-Windows.zip | grep -Fx Cartelas/Pouso.png
+          test "$(unzip -Z1 EduardaMascote-Windows.zip | grep -c '^Cartelas/.*png$')" = "11"
+          curl -fsSL --retry 3 --proto '=https' -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/17403355960/zip" -o Eduarda-Android.zip
+          echo "5dec29a8812b5668cc9982b6af2c116974276b64b398366035a86e00363ab9e3  Eduarda-Android.zip" | sha256sum --check
+          unzip -p Eduarda-Android.zip Eduarda.apk > Eduarda.apk
+          unzip -tq Eduarda.apk
+          sha256sum Atualizar-Eduarda-3.5.exe EduardaMascote-Windows.zip Eduarda.apk Eduarda-Android.zip > SHA256SUMS.txt
+      - name: Distribuir os arquivos da mesma compilação
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! gh release view v3.5.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create v3.5.0 --target 68d5b1c022094d41d817054819a87b36cc189cbc --repo "$GITHUB_REPOSITORY" \
+              --title "Eduarda 3.5 • A volta da chibi original" \
+              --notes "Feche a mascote antiga e abra Atualizar-Eduarda-3.5.exe para instalar em Documentos/eduarda. A Eduarda volta ao estilo chibi original com as poses desenhadas, as roupas personalizáveis e os óculos removíveis. Seus looks ficam salvos. Não precisa importar PNGs. O aplicativo 3.4 continua compatível. No celular, reconecte pelo QR Code se necessário. Este APK usa chave de teste e o executável de Windows x64 não tem assinatura digital." \
+              Atualizar-Eduarda-3.5.exe EduardaMascote-Windows.zip Eduarda.apk Eduarda-Android.zip SHA256SUMS.txt
+          fi
+      - name: Conferir os links públicos sem login
+        run: |
+          set -euo pipefail
+          for file in Atualizar-Eduarda-3.5.exe EduardaMascote-Windows.zip Eduarda.apk Eduarda-Android.zip; do
+            url="https://github.com/$GITHUB_REPOSITORY/releases/download/v3.5.0/$file"
+            curl -fsSL --retry 4 --retry-all-errors --proto '=https' "$url" -o "$file.check"
+            cmp "$file" "$file.check"
+            echo "Verificado $url"
+          done
