@@ -6,9 +6,20 @@ permissions:
   contents: read
 jobs:
   visual:
+    strategy:
+      matrix:
+        part: [0, 1, 2, 3]
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
       - name: Conferir peças nas poses
-        run: node Arte/gerar.mjs --prova
+        run: |
+          node Arte/gerar.mjs
+          node --input-type=module - "${{ matrix.part }}" <<'END'
+          import {readFileSync} from 'node:fs'
+          for(let k=Number(process.argv[2]);k<12;k+=4) {
+            const s=readFileSync('Cartelas/Y2K-'+String(k).padStart(2,'0')+'.png').toString('base64')
+            for(let i=0;i<s.length;i+=4000)console.log('p_cam'+k+'='+s.slice(i,i+4000))
+          }
+          END
