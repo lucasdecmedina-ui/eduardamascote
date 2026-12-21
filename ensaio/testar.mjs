@@ -52,7 +52,11 @@ const sim=`
  const res={width:innerWidth,height:document.body.scrollHeight,views:signatures.size}
  document.body.setAttribute("data-ok","yes");document.body.textContent=JSON.stringify(res)`
 for(let [width,height] of [[1250,940],[390,860],[320,840]]){
- let result=chrome(page.replace('/* TESTE */',sim),width,height);console.log('PROVA '+JSON.stringify(result))
+ const s=page.replace('/* TESTE */',sim).replace('document.body.setAttribute("data-ok","yes");document.body.textContent=JSON.stringify(res)',"parent.postMessage(res,'*')").replace("document.body.textContent='Não foi possível abrir o provador. '+e.message","parent.postMessage({error:e.message},'*')")
+ save("sandbox.html",s)
+ const wrap='<body><script>addEventListener("message",e=>{document.body.setAttribute("data-ok","yes");document.body.textContent=JSON.stringify(e.data)})</script><iframe style="border:0;width:'+width+'px;height:'+height+'px" src="sandbox.html"></iframe>'
+ let result=chrome(wrap,Math.max(720,width+20),height+50)
+ console.log('PROVA '+JSON.stringify(result));if(result.width!==width||result.views!==20)throw Error(JSON.stringify(result))
 }
 execFileSync("zip",['-q','-9','Provador-Eduarda.zip','Provador-Eduarda.html','Looks-Eduarda.jpg'])
 execFileSync("unzip",['-tq','Provador-Eduarda.zip'])
@@ -64,4 +68,6 @@ const snap=(w,h,key)=>{
 }
 snap(1040,904,'desk')
 snap(390,870,'phone')
+save('prova.html',page.replace('/* TESTE */',"$('tabs').children[2].click();$('items').children[2].click();$('poses').children[4].click()"))
+snap(360,840,'mix')
 send('zip',read("Provador-Eduarda.zip").toString('base64'))
