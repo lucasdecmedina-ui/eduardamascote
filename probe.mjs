@@ -33,14 +33,15 @@ try{
  if(document.documentElement.scrollWidth>window.innerWidth+1)throw Error('largura')
  visible('apply');await $('apply').onclick()
  if(!sentLook || sentLook.slice(0,6).join()!=='1,14,4,14,11,0'||sentLook[8]!==1)throw Error('combinação '+sentLook)
- document.body.innerHTML='PROVA painel OK '+innerWidth+'x'+innerHeight;
-}catch(e){document.body.innerHTML='EXCEPTION '+e.message}
+ window.parent.postMessage('PROVA painel OK '+innerWidth+'x'+innerHeight,'*')
+}catch(e){window.parent.postMessage('EXCEPTION '+e.message,'*')}
 })()
 </script>`;
 const html = readFileSync('Painel.html','utf8').replace('<script>',mock+'<script>').replace('</body>',check+'</body>')
 writeFileSync('probe.html',html)
 for (let [w,h] of [[360,780],[384,830],[412,910]]){
- const out=execFileSync('google-chrome',['--headless','--no-sandbox','--hide-scrollbars','--disable-gpu','--disable-background-networking','--no-first-run','--window-size='+w+','+h,'--virtual-time-budget=1500','--dump-dom',pathToFileURL('probe.html').href],{encoding:'utf8',stdio:['ignore','pipe','pipe']})
+ writeFileSync('outer.html','<body><script>addEventListener("message",m=>{document.body.textContent=m.data})</script><iframe style="border:none;width:'+w+'px;height:'+h+'px" src="probe.html"></iframe></body>')
+ const out=execFileSync('google-chrome',['--headless','--no-sandbox','--hide-scrollbars','--disable-gpu','--disable-background-networking','--no-first-run','--window-size=620,1110','--virtual-time-budget=1500','--dump-dom',pathToFileURL('outer.html').href],{encoding:'utf8',stdio:['ignore','pipe','pipe']})
  console.log(out.slice(-120))
  if(!out.includes('PROVA painel OK '+w+'x'))throw Error("layout "+w)
 }
