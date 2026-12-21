@@ -136,7 +136,7 @@ internal sealed class Armario : Window
         side.Children.Add(new ScrollViewer{Content=editor,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
         Content=new Viewbox{Stretch=Stretch.Uniform,StretchDirection=StretchDirection.DownOnly,
             Child=new Border{Width=713,Height=578,Child=canvas}};
-        PreviewKeyDown+=(_,e)=>{if(e.Key==Key.Escape)Close();};
+        PreviewKeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Escape)Close();};
         DrawSaved();SelectLook(look);
     }
     private void Move(int step){pose=(pose+step+Views.Length)%Views.Length;DrawPose();}
