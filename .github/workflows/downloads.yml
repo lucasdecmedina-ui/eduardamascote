@@ -1,0 +1,52 @@
+name: Links de download da Eduarda 3.1
+on:
+  push:
+    branches: [downloads-v3.1.0]
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publicar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Conferir os dois pacotes aprovados da versão 3.1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          fetch_zip() {
+            curl --fail --silent --show-error --location --retry 2 --proto '=https' \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$1/zip" -o "$2"
+            echo "$3  $2" | sha256sum --check
+            unzip -tq "$2"
+            unzip -Z1 "$2"
+          }
+          fetch_zip 17391895501 EduardaMascote-Windows.zip 5f259014b059afa7c15edb1542c8713ccbcab4ceec02c34b4bf39a8e53fd22a2
+          fetch_zip 17390983568 Eduarda-Android.zip 641994e643c67a41e96f9c4365f1bd5d1d24b29689660c82ea2cc31f3d996c5f
+          unzip -p Eduarda-Android.zip Eduarda.apk > Eduarda.apk
+          test -s Eduarda.apk
+          unzip -tq Eduarda.apk
+      - name: Disponibilizar no GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! gh release view v3.1.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create v3.1.0 --repo "$GITHUB_REPOSITORY" --target 7ff4b6acfe04262089e6a1d83c38e12916b3db9c \
+              --title "Eduarda 3.1" \
+              --notes "No Windows x64, extraia EduardaMascote-Windows.zip e abra EduardaMascote.exe. As quatro cartelas já estão incluídas. No Android, instale Eduarda.apk ou use o QR Code no navegador. O APK é uma versão de teste pessoal. Os arquivos são os mesmos da compilação 50689291665." \
+              EduardaMascote-Windows.zip Eduarda-Android.zip Eduarda.apk
+          fi
+      - name: Testar os três links públicos sem login e comparar os arquivos
+        run: |
+          set -euo pipefail
+          for file in EduardaMascote-Windows.zip Eduarda.apk Eduarda-Android.zip; do
+            url="https://github.com/$GITHUB_REPOSITORY/releases/download/v3.1.0/$file"
+            curl -fsSL --retry 4 --retry-all-errors --proto '=https' "$url" -o "$file.check"
+            cmp "$file" "$file.check"
+            echo "Verificado $url"
+          done
