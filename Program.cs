@@ -1100,11 +1100,29 @@ internal sealed class MascotWindow : Window
                 var bg=new DrawingVisual();
                 using(var dc=bg.RenderOpen())dc.DrawRectangle(Px.Ink("f5eafb"),null,new Rect(0,0,252,252));
                 snap.Render(bg);snap.Render(root);
-                var frame=new FormatConvertedBitmap(snap,PixelFormats.Indexed8,new BitmapPalette(snap,256),0);
-                var meta=new BitmapMetadata("gif");
-                meta.SetQuery("/grctlext/Delay",(ushort)8);
-                meta.SetQuery("/grctlext/Disposal",(byte)1);
-                gif.Frames.Add(BitmapFrame.Create(frame,null,meta,null));
+                // Don't dither the solid backdrop or the fine lines between the eyes.
+                var palette=new BitmapPalette(snap,256);
+                var bgra=new byte[252*252*4];snap.CopyPixels(bgra,252*4,0);
+                var indices=new byte[252*252];
+                var nearest=new int[32768];var colors=palette.Colors.ToArray();
+                for(int k=0;k<indices.Length;k++)
+                {
+                    int b=bgra[4*k],g=bgra[4*k+1],r=bgra[4*k+2];
+                    int bucket=(r>>3)*1024+(g>>3)*32+(b>>3);
+                    if(nearest[bucket]==0)
+                    {
+                        int best=int.MaxValue;
+                        for(int m=0;m<colors.Length;m++)
+                        {
+                            int dr=colors[m].R-r,dg=colors[m].G-g,db=colors[m].B-b;
+                            int distance=dr*dr+2*dg*dg+db*db;
+                            if(distance<best){best=distance;nearest[bucket]=m+1;if(best==0)break;}
+                        }
+                    }
+                    indices[k]=(byte)(nearest[bucket]-1);
+                }
+                var frame=BitmapSource.Create(252,252,96,96,PixelFormats.Indexed8,palette,indices,252);
+                gif.Frames.Add(BitmapFrame.Create(frame));
             }
         }
         Record(Mood.Wave,18,new int[12]);
@@ -1122,7 +1140,27 @@ internal sealed class MascotWindow : Window
             dest.Write(new byte[]{33,255,11});
             dest.Write(System.Text.Encoding.ASCII.GetBytes("NETSCAPE2.0"));
             dest.Write(new byte[]{3,1,0,0,0});
-            dest.Write(bytes,offset,bytes.Length-offset);
+            // WPF may drop frame delays. Write an explicit 80 ms before each full frame.
+            while(offset<bytes.Length&&bytes[offset]!=0x3b)
+            {
+                int start=offset;
+                int block=bytes[offset++];
+                if(block==0x21)offset++;
+                else if(block==0x2c)
+                {
+                    int packed=bytes[offset+8];
+                    offset+=10+((packed&128)!=0?3*(2<<(packed&7)):0);
+                }
+                else throw new InvalidDataException("GIF block");
+                while(bytes[offset]!=0)offset+=1+bytes[offset];
+                offset++;
+                if(block==0x2c)
+                {
+                    dest.Write(new byte[]{33,249,4,4,8,0,0,0});
+                    dest.Write(bytes,start,offset-start);
+                }
+            }
+            dest.WriteByte(0x3b);
         }
         using var src=File.OpenRead("chibi.gif");
         var decoded=new GifBitmapDecoder(src,BitmapCreateOptions.None,BitmapCacheOption.OnLoad);
