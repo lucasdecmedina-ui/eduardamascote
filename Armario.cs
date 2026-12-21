@@ -19,14 +19,14 @@ internal sealed class Armario : Window
         new("Blusas",new Rack[]{
             new("Camisas",0,1,new (int,string)[]{(0,"Básica"),(6,"Gola polo"),(1,"Listrada"),(4,"Xadrez"),(5,"Coração"),(2,"Jaqueta"),(3,"Gola alta")}),
             new("Tomara que caia",0,1,new (int,string)[]{(7,"Faixa lisa"),(8,"Com laço"),(9,"Xadrez punk")}),
-            new("Bad girl 2000",0,1,new (int,string)[]{(10,"Estrela pop"),(11,"Borboleta"),(12,"Zebra"),(18,"Baby tee")})
+            new("Bad girl 2000",0,1,new (int,string)[]{(10,"Estrela pop"),(11,"Borboleta"),(12,"Zebra"),(18,"Asas"),(19,"Cerejinha")})
         }),
         new("Vestidos",new Rack[]{
             new("Vestidos",0,1,new (int,string)[]{(13,"Evasê"),(14,"Plissado"),(15,"Xadrez"),(16,"Sem alça com renda"),(17,"Retrô com cinto")})
         }),
         new("Calças e saias",new Rack[]{
-            new("Calças",2,3,new (int,string)[]{(0,"Cargo"),(1,"Esportiva"),(6,"Jeans"),(7,"Rasgada"),(8,"Utilitária"),(9,"Faixa lateral"),(5,"Short")}),
-            new("Saias",2,3,new (int,string)[]{(2,"Lisa"),(3,"Plissada"),(4,"Xadrez"),(10,"Babados"),(11,"Jeans com botões"),(12,"Reta")})
+            new("Calças",2,3,new (int,string)[]{(0,"Cargo"),(1,"Esportiva"),(6,"Jeans"),(7,"Rasgada"),(8,"Cargo jeans"),(14,"Punk"),(15,"Corações"),(9,"Faixa lateral"),(5,"Short")}),
+            new("Saias",2,3,new (int,string)[]{(2,"Lisa"),(3,"Plissada"),(4,"Xadrez"),(10,"Babados"),(11,"Jeans com botões"),(12,"Com corrente"),(13,"Laço rosa")})
         }),
         new("Meias",new Rack[]{
             new("Meias",10,11,new (int,string)[]{(0,"Sem meia"),(1,"Soquete"),(2,"Cano alto"),(3,"Listrada"),(4,"Arrastão"),(5,"Rendada")})
@@ -65,7 +65,7 @@ internal sealed class Armario : Window
     private readonly Func<int,ImageSource> source;
     private readonly Action<int[]> apply;
     private readonly Wardrobe preview=new();
-    private readonly Image display=new(){Width=233,Height=212,Stretch=Stretch.Uniform};
+    private readonly Image display=new(){Width=244,Height=245,Stretch=Stretch.Uniform};
     private readonly TextBlock poseLabel=Label("",13);
     private readonly TextBlock state=Label("",12);
     private readonly StackPanel editor=new();
@@ -91,9 +91,9 @@ internal sealed class Armario : Window
     }
     internal Armario(int[] current,Func<int,ImageSource> get,Action<int[]> commit,bool loadSaved=true)
     {
-        Title="Armário da Eduarda";WindowStartupLocation=WindowStartupLocation.CenterScreen;
+        Title="Armário da Eduarda  •  3.3";WindowStartupLocation=WindowStartupLocation.CenterScreen;
         Background=Ink("fff9f6");FontFamily=new FontFamily("Segoe UI");UseLayoutRounding=true;
-        Width=Math.Min(740,SystemParameters.WorkArea.Width); Height=Math.Min(635,SystemParameters.WorkArea.Height);
+        Width=Math.Min(808,SystemParameters.WorkArea.Width); Height=Math.Min(699,SystemParameters.WorkArea.Height);
         ResizeMode=ResizeMode.CanMinimize;Topmost=true;
         source=get;apply=commit;look=Wardrobe.Normalize(current);
         if(loadSaved)try
@@ -133,9 +133,24 @@ internal sealed class Armario : Window
         var wear=Key("Vestir a Eduarda",Commit);wear.MinHeight=43;wear.FontSize=15;
         wear.Background=Ink("472942");wear.Foreground=Brushes.White;wear.IsDefault=true;
         footer.Children.Add(wear);
+        var collection=new StackPanel();
+        TitleRow(collection,"Coleção Y2K   ·   Looks prontos");
+        var picks=new UniformGrid{Columns=4,Margin=new Thickness(0,2,0,9)};
+        string[] titles={"Pop","Skate","Renda","Urbana"};
+        for(int k=0;k<4;k++)
+        {
+            var style=Catalog.Featured[k];var model=new Wardrobe();model.Set(style,false);
+            var outfit=new StackPanel();
+            outfit.Children.Add(new Image{Source=model.Frame(source(0),0),Height=73,Width=84});
+            outfit.Children.Add(new TextBlock{Text=titles[k],TextAlignment=TextAlignment.Center,FontSize=12});
+            var pick=Key(outfit,()=>SelectLook(style));pick.Padding=new Thickness(0,0,0,4);
+            pick.Background=Ink(k%2==0?"ffeaf0":"f1eafa");picks.Children.Add(pick);
+        }
+        collection.Children.Add(picks);DockPanel.SetDock(collection,Dock.Top);
+        side.Children.Add(collection);
         side.Children.Add(new ScrollViewer{Content=editor,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
         Content=new Viewbox{Stretch=Stretch.Uniform,StretchDirection=StretchDirection.DownOnly,
-            Child=new Border{Width=713,Height=578,Child=canvas}};
+            Child=new Border{Width=780,Height=640,Background=Background,Child=canvas}};
         PreviewKeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Escape)Close();};
         DrawSaved();SelectLook(look);
     }
@@ -154,10 +169,10 @@ internal sealed class Armario : Window
             {
                 var empty=Label("♡",17);empty.HorizontalAlignment=HorizontalAlignment.Center;empty.Foreground=Ink("c7a8b7");
                 favorites.Children.Add(new Border{Child=empty,CornerRadius=new CornerRadius(10),Margin=new Thickness(3),
-                    Background=Ink("f6ebef"),Height=56});continue;
+                    Background=Ink("f6ebef"),Height=64});continue;
             }
             var v=saved[i];var still=new Wardrobe();still.Set(v,false);
-            var pic=new Image{Source=still.Frame(source(0),0),Height=54};
+            var pic=new Image{Source=still.Frame(source(0),0),Height=62};
             var card=Key(pic,()=>SelectLook(v));card.Padding=new Thickness(0);card.ToolTip="Look "+(i+1);
             favorites.Children.Add(card);
         }
@@ -201,7 +216,8 @@ internal sealed class Armario : Window
     }
     private void Choose(Rack rack,int id)
     {
-        if(rack.Part==2&&Dress)look[0]=0;
+        if(rack.Part==2&&Dress){look[0]=0;look[1]=0;}
+        if(rack.Dye>=0&&rack.Part!=9&&look[rack.Part]!=id)look[rack.Dye]=Catalog.Default(rack.Part,id);
         look[rack.Part]=id;Refresh();PaintEditor();
     }
     private void PaintEditor()
@@ -228,9 +244,24 @@ internal sealed class Armario : Window
         }
         bool covered=rack.Part==2&&Dress;
         TitleRow(editor,covered?"Escolha uma peça para tirar o vestido":rack.Name);
-        var items=new WrapPanel();editor.Children.Add(items);
+        var items=new UniformGrid{Columns=rack.Pieces.Length<5?Math.Max(1,rack.Pieces.Length):4};editor.Children.Add(items);
         foreach(var (id,name) in rack.Pieces)
-            items.Children.Add(Key(name,()=>Choose(rack,id),!covered&&look[rack.Part]==id));
+        {
+            bool selected=!covered&&look[rack.Part]==id;
+            var tile=Catalog.Thumb(rack.Part,id);
+            var box=new StackPanel();
+            if(tile!=null)
+            {
+                if(selected&&rack.Dye>=0)tile=Catalog.Get(rack.Part,id,look[rack.Dye]);
+                var pic=new Image{Source=tile.Art,Width=42*Math.Min(tile.Ratio,1),Height=42*Math.Min(1,1/tile.Ratio)};
+                box.Children.Add(new Border{Height=43,Child=pic});
+            }
+            var caption=new TextBlock{Text=name,FontSize=11.6,TextWrapping=TextWrapping.Wrap,TextAlignment=TextAlignment.Center};
+            box.Children.Add(caption);
+            var button=Key(box,()=>Choose(rack,id),selected);
+            button.ToolTip=name;button.Padding=new Thickness(1,4,1,4);
+            items.Children.Add(button);
+        }
         if(covered||rack.Dye<0 || !rack.Pieces.Any(v=>v.Id==look[rack.Part]) ||
            (look[rack.Part]==0 && rack.Part is 6 or 9 or 10) || (rack.Part==9&&look[9]!=1))return;
         TitleRow(editor,"Cor  ·  "+Shades[look[rack.Dye]]);
@@ -257,7 +288,8 @@ internal sealed class Armario : Window
                 foreach(var piece in r.Pieces){Choose(r,piece.Id);if(!Wardrobe.Valid(look))throw new Exception(r.Name);}
             }
         }
-        SelectLook(new[]{10,3,3,15,10,0,5,3,1,0,3,1});
+        foreach(var item in Catalog.Featured)SelectLook(item);
+        SelectLook(Catalog.Featured[0]);
         for(int i=0;i<Views.Length;i++)Move(1);
         Commit();
     }

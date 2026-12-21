@@ -50,8 +50,8 @@ internal static class MotionChecks
         ui.Verify();
         Require(dressed,"closet apply");
         var panel=(FrameworkElement)ui.Content;
-        panel.Measure(new Size(713,578));panel.Arrange(new Rect(0,0,713,578));panel.UpdateLayout();
-        var snap=new RenderTargetBitmap(713,578,96,96,PixelFormats.Pbgra32);
+        panel.Measure(new Size(780,640));panel.Arrange(new Rect(0,0,780,640));panel.UpdateLayout();
+        var snap=new RenderTargetBitmap(780,640,96,96,PixelFormats.Pbgra32);
         snap.Render(panel);Save(snap,"armario.jpg");ui.Close();
     }
     internal static void Save(BitmapSource bmp,string name)

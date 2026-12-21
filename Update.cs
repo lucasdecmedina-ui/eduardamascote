@@ -9,7 +9,7 @@ namespace EduardaMascote;
 // itself under Documents, with no service, startup task or network fetch.
 internal static class Update
 {
-    internal static bool IsInstaller=>Path.GetFileNameWithoutExtension(Environment.ProcessPath)?.StartsWith("Atualizar-Eduarda-3.2",StringComparison.OrdinalIgnoreCase)==true;
+    internal static bool IsInstaller=>Path.GetFileNameWithoutExtension(Environment.ProcessPath)?.StartsWith("Atualizar-Eduarda-3.3",StringComparison.OrdinalIgnoreCase)==true;
 
     internal static int Run()
     {
@@ -17,7 +17,7 @@ internal static class Update
         {
             string folder=Album.Home;
             string target=Path.Combine(folder,"EduardaMascote.exe");
-            var prompt="Instalar a Eduarda 3.2 em\n"+target+"?\n\nFeche a mascote antiga antes de continuar. Seus looks e cartelas serão preservados. Se existir uma versão anterior nesse caminho, será feita uma cópia de segurança.";
+            var prompt="Instalar a Eduarda 3.3 em\n"+target+"?\n\nFeche a mascote antiga antes de continuar. Seus looks e cartelas serão preservados. Se existir uma versão anterior nesse caminho, será feita uma cópia de segurança.";
             if(MessageBox.Show(prompt,"Atualizar Eduarda",MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes)return 0;
             if(File.Exists(target))
             {
@@ -25,7 +25,7 @@ internal static class Update
                 if(!string.Equals(info.ProductName,"EduardaMascote",StringComparison.OrdinalIgnoreCase)
                     && !string.Equals(info.OriginalFilename,"EduardaMascote.dll",StringComparison.OrdinalIgnoreCase))
                     throw new IOException("O arquivo existente não foi reconhecido como Eduarda Mascote e foi preservado.");
-                if(info.ProductMajorPart>3 || (info.ProductMajorPart==3&&info.ProductMinorPart>2))
+                if(info.ProductMajorPart>3 || (info.ProductMajorPart==3&&info.ProductMinorPart>3))
                     throw new IOException("Já existe uma versão mais recente nessa pasta.");
             }
             Install(Environment.ProcessPath!,folder);
@@ -34,7 +34,7 @@ internal static class Update
         }
         catch(Exception ex)
         {
-            MessageBox.Show("Não foi possível concluir a instalação.\n"+ex.Message,"Eduarda 3.2",MessageBoxButton.OK,MessageBoxImage.Warning);
+            MessageBox.Show("Não foi possível concluir a instalação.\n"+ex.Message,"Eduarda 3.3",MessageBoxButton.OK,MessageBoxImage.Warning);
             return 1;
         }
     }

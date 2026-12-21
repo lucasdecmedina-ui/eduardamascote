@@ -25,7 +25,8 @@ internal static class LookTests
             if(Wardrobe.Valid(look))throw new Exception("range check");
         }
         var wardrobe=new Wardrobe();
-        foreach(int[] suit in Fits)
+        if(Catalog.Miniatures().Length is <10000 or >380000)throw new Exception("miniature size");
+        foreach(int[] suit in Fits.Concat(Catalog.Featured))
         {
             wardrobe.Set(suit,false);
             for(int i=0;i<216;i++)
@@ -75,27 +76,28 @@ internal static class LookTests
 
     private static void Sheet()
     {
-        int[] poses={0,8,14,37,47,74,96,114,145,168,176,183};
-        int w=poses.Length*142,h=Fits.Length*174;
+        int[] poses={0,8,14,37,47,74,145,168,183,199};
+        var outfits=Catalog.Featured.Concat(Fits).ToArray();
+        int w=poses.Length*168,h=outfits.Length*203;
         var sheet=new DrawingVisual();
         var wardrobe=new Wardrobe();
         using(var d=sheet.RenderOpen())
         {
             d.DrawRectangle(Px.Ink("efdbe5"),null,new Rect(0,0,w,h));
-            for(int y=0;y<Fits.Length;y++)
+            for(int y=0;y<outfits.Length;y++)
             {
-                wardrobe.Set(Fits[y],false);
+                wardrobe.Set(outfits[y],false);
                 for(int x=0;x<poses.Length;x++)
                 {
                     int i=poses[x];
-                    var src=i<96?Extras.Base[i]:Extras.Frames[i-96];
-                    d.DrawImage(wardrobe.Frame(src,i),new Rect(x*142-19,y*174,180,166.5));
+                    var src=i<96?Extras.Base[i]:i<192?Extras.Frames[i-96]:Glide.Frames[i-192];
+                    d.DrawImage(wardrobe.Frame(src,i),new Rect(x*168-24,y*203,216,199.8));
                 }
             }
         }
         var bmp=new RenderTargetBitmap(w,h,96,96,PixelFormats.Pbgra32);
         bmp.Render(sheet);
-        var encoder=new JpegBitmapEncoder{QualityLevel=88};
+        var encoder=new JpegBitmapEncoder{QualityLevel=91};
         encoder.Frames.Add(BitmapFrame.Create(bmp));
         using var stream=File.Create("looks.jpg");encoder.Save(stream);
     }
