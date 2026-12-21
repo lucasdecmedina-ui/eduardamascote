@@ -74,6 +74,7 @@ internal sealed class Armario : Window
     private readonly StackPanel editor=new();
     private readonly UniformGrid favorites=new(){Columns=3,Rows=2};
     private int[] look;
+    internal int[] Draft => (int[])look.Clone();
     private int[][] saved=Array.Empty<int[]>();
     private int section,sub,pose;
     private bool Dress=>look[0] is >=13 and <=17;

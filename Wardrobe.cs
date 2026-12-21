@@ -268,7 +268,7 @@ internal sealed partial class Wardrobe
         {
             d.PushTransform(new ScaleTransform(zoom,zoom));
             d.DrawImage(body,new Rect(0,32,240,190));
-            if(clothes && LooseShoes(i,look)) Footwear(d,i,p,look);
+            if(clothes && LooseShoes(i,look)) Footwear(d,i,p,look,original);
             if(i!=41)
             {
                 if(look[6]!=0 && i is not (>=99 and <=102))
@@ -322,7 +322,8 @@ internal sealed partial class Wardrobe
             else d.DrawRoundedRectangle(lens,line,new Rect(x-17,-12,34,25),8,8);
             if(dark)Px.Line(d,"d3cde9",x-10,0,x-5,-6,2);
         }
-        if(!side)Px.Line(d,color,-4,-3,4,-3,3);Px.Line(d,color,-39,-6,-49,-10,3);
-        if(!side)Px.Line(d,color,36,-6,43,-10,3);
+        if(!side)Px.Line(d,color,-4,-3,4,-3,2);
+        Px.Line(d,color,-34,-4,-49,1,2);
+        if(!side)Px.Line(d,color,34,-4,37,-5,2);
     }
 }

@@ -255,7 +255,7 @@ internal sealed class MascotWindow : Window
         Item("Conectar celular (mesmo Wi-Fi)", ConnectPhone);
         Item("Desconectar celular", () => { phone?.Dispose(); phone=null; pending=null; });
         var art=Group("Cartelas");
-        Item("Usar cartelas 3.5 • Chibi original", ()=>{Doll.Articulated=false;BuiltIn();armario?.SelectLook(closet.Current);},art);
+        Item("Usar cartelas 3.5 • Chibi original", ()=>{BuiltIn();SelectModel(false,true);},art);
         Item("Importar cartelas antigas nesta sessão…", ImportSprite,art);
         Item("Colar imagem da área de transferência", Paste,art);
         Item("Abrir pasta das cartelas", OpenAlbum,art);
@@ -267,13 +267,7 @@ internal sealed class MascotWindow : Window
             menu.Opened+=(_,_)=>choice.IsChecked=read();
             options.Items.Add(choice);
         }
-        Toggle("Usar estilo 3.4 nesta sessão",()=>Doll.Articulated,v=>
-        {
-            if(Doll.Articulated==v)return;
-            Doll.Articulated=v;closet.Clear();shownFrame=-1;
-            if(armario!=null){armario.Close();OpenCloset();}
-            RenderFrame();
-        });
+        Toggle("Usar estilo 3.4 nesta sessão",()=>Doll.Articulated,v=>SelectModel(v));
         Toggle("Dançar com Spotify",()=>spotify.Enabled,v=>spotify.Enabled=v);
         Toggle("Resgate aleatório",()=>rescueEnabled,v=>rescueEnabled=v);
         Item("Restaurar roupa original",()=>{try{Wear(new int[12]);armario?.SelectLook(closet.Current);}catch(Exception ex){Error(ex);}},options);
@@ -1101,6 +1095,18 @@ internal sealed class MascotWindow : Window
         }
         catch(Exception ex){Error(ex);}
     }
+    private void SelectModel(bool articulated,bool refresh=false)
+    {
+        if(Doll.Articulated==articulated&&!refresh)return;
+        Doll.Articulated=articulated;closet.Clear();shownFrame=-1;
+        if(armario!=null)
+        {
+            var draft=armario.Draft;
+            armario.Close();OpenCloset();armario?.SelectLook(draft);
+        }
+        RenderFrame();
+    }
+
     private void OpenCloset()
     {
         if(armario!=null)

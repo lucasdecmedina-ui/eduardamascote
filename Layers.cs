@@ -12,14 +12,42 @@ internal sealed partial class Wardrobe
     // soles facing the viewer the drawing itself provides the visible shape.
     private static bool LooseShoes(int i,int[] look)=>
         (look[4]!=0||look[5]!=0) && !Seated(i) && i is not (31 or 32 or 34 or 94 or 107 or 187 or >=120 and <132);
-    private static (Foot L,Foot R) Anchors(int i,Pose p)
+    // The original drawings have a white toe cap. Find the two local
+    // highlights independently, keeping the artist's ankle axis and scale.
+    private static (Foot L,Foot R) Anchors(int i,Pose p,byte[] rgba)
     {
         var pair=Shoes(i);
-        return pair.L.Width>0?pair:(new Foot(-13,p.ShoeL-p.Waist+8,1,0,15,9),new Foot(13,p.ShoeR-p.Waist+8,1,0,15,9));
+        if(pair.L.Width==0)pair=(new Foot(-13,p.ShoeL-p.Waist+8,1,0,15,9),new Foot(13,p.ShoeR-p.Waist+8,1,0,15,9));
+        if(Seated(i)||i is 31 or 32 or 34 or 94)return pair;
+        if(i==208)pair=(pair.L with {X=-32},pair.R with {X=-6});
+        Foot Align(Foot f,Foot other)
+        {
+            int x0=f.X+120,y0=p.Waist+f.Y;
+            int count=0,sx=0,sy=0;
+            for(int y=Math.Max(y0-12,p.Waist+3);y<=Math.Min(189,y0+12);y++)
+            for(int x=x0-15;x<=x0+15;x++)
+            {
+                int j=(y*240+x)*4;
+                if(rgba[j+3]<210 || rgba[j]<145 || rgba[j+1]<151 ||
+                    Math.Abs(rgba[j]-rgba[j+2])>24 || Math.Abs(rgba[j+1]-rgba[j+2])>20)continue;
+                double dx=x-120,dy=y-p.Waist;
+                if((dx-f.X)*(dx-f.X)+(dy-f.Y)*(dy-f.Y)>
+                   (dx-other.X)*(dx-other.X)+(dy-other.Y)*(dy-other.Y))continue;
+                count++;sx+=x;sy+=y;
+            }
+            if(count<9||count>240)return f;
+            double back=i is >=6 and <18 or 119?2:1.3;
+            double sole=i is >=194 and <210 or 96 or 97 or 98 or 74 or 76 or 77?-2.3:0;
+            int ax=(int)Math.Round((double)sx/count-x0-back*f.Cos+sole*f.Sin);
+            int ay=(int)Math.Round((double)sy/count-y0-back*f.Sin-sole*f.Cos);
+            return f with {X=f.X+Math.Clamp(ax,-7,7),Y=f.Y+Math.Clamp(ay,-5,5)};
+        }
+        var l=Align(pair.L,pair.R);var r=Align(pair.R,pair.L);
+        return (l,r);
     }
-    private static void Footwear(System.Windows.Media.DrawingContext dc,int i,Pose p,int[] look)
+    private static void Footwear(System.Windows.Media.DrawingContext dc,int i,Pose p,int[] look,byte[] original)
     {
-        var pair=Anchors(i,p);
+        var pair=Anchors(i,p,original);
         void Shoe(Foot f,int side)
         {
             bool skate=look[4]==5&&look[5]==0;
@@ -27,7 +55,7 @@ internal sealed partial class Wardrobe
             double width=(skate?1.19:1.13)*f.Width/15.0;
             double height=look[4] is 2 or 3 ? .95:1;
             double sole=Math.Min(188-p.Waist-f.Y,f.Height);
-            double x=side*(skate?.6:flat?2:1.4);
+            double x=side*(skate?.4:flat?1.6:.8);
             dc.PushTransform(new System.Windows.Media.TranslateTransform(120+f.X,32+p.Waist+f.Y));
             dc.PushTransform(new System.Windows.Media.RotateTransform(Math.Atan2(f.Sin,f.Cos)*180/Math.PI));
             dc.PushTransform(new System.Windows.Media.TranslateTransform(x,sole-17*height));
@@ -71,7 +99,7 @@ internal sealed partial class Wardrobe
         var pants=dress?shirt:Catalog.Get(2,bottom,look[3]);
         var shoes=Catalog.Get(4,shoe,look[5]);
         var socks=sock==0?null:Catalog.Get(10,sock,look[11]);
-        var (left,right)=Anchors(i,p);
+        var (left,right)=Anchors(i,p,original);
         var (hip,neck,tilt)=Fit(i);
         bool tucked=i is 41 or 64 or 65 or 107 or 187;
         bool rolled=i is 31 or 32 or 33 or 34 or 94 or 96 or 97 or 98 or 101;
@@ -102,7 +130,7 @@ internal sealed partial class Wardrobe
                 double v=1+(seam+.25)/upperH;
                 double tw=side?37:close?bare?36:49:bare?40:53;
                 if(dress)tw=side?48:top==14?58:66;
-                bool arm=Math.Abs(u)>(side?12:17)&&y< -10;
+                bool arm=Math.Abs(u)>(side?14:close?15:17)&&y< -10;
                 bool exposed=bare&&(arm||(tube&&v<0));
                 if(v<0 && !tube && seam< -35)continue;
                 double tx=.5+u/tw;
@@ -112,9 +140,9 @@ internal sealed partial class Wardrobe
                 {
                     if(exposed||bare&&v<.35)
                     {
-                        if(light>26)SkinAt(output,at,light,y< -28);
+                        if(light>18)SkinAt(output,at,Math.Max(54,light),y< -28);
                     }
-                    else if(light>24)
+                    else if(light>19)
                     {
                         // Fill the sides of sleeves in extreme poses, sampling
                         // the matching fabric, not the central printed motif.
@@ -145,13 +173,17 @@ internal sealed partial class Wardrobe
             // the trouser or sock behind the opening, never old laces.
             bool zone=Math.Abs(across)<=f.Width+3 && depth>=-2 &&
                 depth<=2*f.Height+4 && y>=1 && !tucked;
-            if(replace && zone && a!=0 && r-g<23 && r-b<27 && g-b<18)
+            bool shoePixel=r-g<=Math.Max(7,r*.25) && r-b<=Math.Max(9,r*.31) && g-b<16;
+            if(replace && zone && a!=0 && shoePixel)
             {
-                double ankle=shoe>=6?.54:.80;
-                bool trim=depth>(shoe>=9?1.38:1.03)*f.Height ||
-                    (depth>0&&Math.Abs(across)>f.Width*ankle);
+                double ankle=shoe>=6?.58:.82;
+                double edge=Math.Abs(across)/f.Width;
+                bool trim=depth>(shoe>=9?1.45:1.06)*f.Height ||
+                    (depth>Math.Max(0,5-4*edge)&&edge>ankle);
                 if(trim)
                 {
+                    // Avoid cutting through the hair immediately behind the ankle.
+                    if(edge>1.03 && depth<f.Height*.75 && light<53 && r-g>4)continue;
                     output[at]=output[at+1]=output[at+2]=output[at+3]=0;
                     continue;
                 }
@@ -163,7 +195,13 @@ internal sealed partial class Wardrobe
                 neutral=true;
                 inFoot=false;
             }
-            if(replace)inFoot=false;
+            if(replace)
+            {
+                if((x-hip)*(x-hip)>49 && py>Math.Max(left.Y,right.Y)+p.Waist+10 &&
+                    a>0&&a<110 && shoePixel)
+                    output[at]=output[at+1]=output[at+2]=output[at+3]=0;
+                inFoot=false;
+            }
             bool ink=neutral && (light<151||inFoot);
             if(!ink&&!(skirt&&flare))continue;
             if(inFoot&&ink)

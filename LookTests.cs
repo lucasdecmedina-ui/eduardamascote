@@ -98,6 +98,28 @@ internal static class LookTests
             return outfit;
         }).ToArray();
         Sheet(shoes,new[]{0,9,13,37,74,198,201,208},"shoes.jpg");
+        var reference=Doll.Render(0,blue);
+        byte[] classic=new byte[222*960],alt=new byte[classic.Length],again=new byte[classic.Length];
+        reference.CopyPixels(classic,960,0);
+        Doll.Articulated=true;
+        try { Doll.Render(0,blue).CopyPixels(alt,960,0); }
+        finally { Doll.Articulated=false; }
+        Doll.Render(0,blue).CopyPixels(again,960,0);
+        if(classic.SequenceEqual(alt)||!classic.SequenceEqual(again))throw new Exception("Style switch");
+        // Inspect every foot in context at 100% on the same baseline.
+        var view=new DrawingVisual();
+        using(var d=view.RenderOpen())
+        {
+            d.DrawRectangle(Px.Ink("f6e8f1"),null,new Rect(0,0,12*138,17*71));
+            for(int k=0;k<204;k++)
+            {
+                int index=k<120?k:k+12;
+                var cut=new CroppedBitmap(Doll.Render(index,blue),new Int32Rect(51,151,138,71));
+                d.DrawImage(cut,new Rect(k%12*138,k/12*71,138,71));
+            }
+        }
+        var contact=new RenderTargetBitmap(12*138,17*71,96,96,PixelFormats.Pbgra32);
+        contact.Render(view);MotionChecks.Save(contact,"pes.jpg");
     }
 
     private static void Sheet(int[][] outfits,int[] poses,string file,int zoom=1)
