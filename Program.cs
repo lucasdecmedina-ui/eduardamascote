@@ -1046,6 +1046,8 @@ internal sealed class MascotWindow : Window
 
     private void CheckGlide()
     {
+        // Expire the particles from the preceding kiss tests.
+        fx.Advance(Now+10);
         BuiltIn();speech.Text="";balloon.Visibility=Visibility.Hidden;
         phoneSpeech=false;PositionBubble(Floor+Height);
         closet.Set(new[]{6,7,6,6,3,2,0,0,0,0,0,0},false);
@@ -1061,7 +1063,7 @@ internal sealed class MascotWindow : Window
                 if(flight.HeightLeft<=0)
                 {
                     if(mood!=Mood.Land){retiringLeaf=true;Change(Mood.Land,770);}
-                    entered=DateTime.UtcNow.AddMilliseconds(n==10?-120:-435);
+                    entered=DateTime.UtcNow.AddMilliseconds(n<10?-52:n==10?-165:-435);
                 }
                 RenderFrame();
                 root.Measure(new Size(252,252));root.Arrange(new Rect(0,0,252,252));root.UpdateLayout();

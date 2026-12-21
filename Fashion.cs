@@ -35,6 +35,14 @@ internal sealed partial class Doll
         }
         Pop(2);
         At(x,y);Turn(angle);
+        if(v[4]>=6)
+        {
+            // The ankle runs down inside the low opening of a heel or flat.
+            double h=v[4]>=9?8:5;
+            Line(Ink,10,0,1,0,h);
+            Line(bare?Skin:Dye(3),8,0,-2,0,h);
+            if(bare)Line(Shade,1,-3,2,-3,h);
+        }
         Shoe(side);
         Pop(2);
         if(!bare)
@@ -52,7 +60,7 @@ internal sealed partial class Doll
     {
         // Both sneakers use a single, complete toe and sole. No source shoe
         // or neighbouring trouser texture is composited inside the shoe.
-        if((v[4]==5||v[4]==0)&&v[5]==0)
+        if(v[4]==5&&v[5]==0)
         {
             if(side==1)d.PushTransform(new ScaleTransform(-1,1));
             d.PushClip(Geometry.Parse("M-12,15 L-12,8 -10,1 -7,-3 6,-3 10,3 12,9 12,17 -10,17Z"));

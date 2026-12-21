@@ -78,15 +78,14 @@ internal sealed partial class Doll
         var bmp=new RenderTargetBitmap(240*zoom,222*zoom,96,96,PixelFormats.Pbgra32);
         bmp.Render(visual);bmp.Freeze();return bmp;
     }
-    private double yRoot=119,drift,roll,nod,bob,hair,hem;
+    private double yRoot=119,nod,bob,hair,hem;
     private bool seated,profile;
     private Point left=new(-24,11),right=new(24,11);
     private double lx=-11,rx=11,ly=51,ry=51,la,ra;
     private void Paint()
     {
-        At(120+drift,32+yRoot);
-        Turn(roll);
-        if(i==41){Sleep();Pop(2);return;}
+        At(120,32+yRoot);
+        if(i==41){Sleep();Pop();return;}
         BackHair();
         if(i is >=66 and <=71)Rope(false);
         if(i is 42 or 43 or 44 or 64 or 65)Item(0,50,189-yRoot-27,55);
@@ -95,7 +94,7 @@ internal sealed partial class Doll
         Head();
         Props();
         if(i is >=66 and <=71)Rope(true);
-        Pop(2);
+        Pop();
     }
     private void BackHair()
     {
