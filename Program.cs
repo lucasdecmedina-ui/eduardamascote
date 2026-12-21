@@ -20,6 +20,7 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        if(Update.IsInstaller)return Update.Run();
         Extras.Load();
         if (args.Contains("--self-test"))
         {
@@ -64,6 +65,9 @@ internal sealed class MascotWindow : Window
     private readonly Flight flight = new();
     private ImageSource[]? classic, mainArt, funArt;
     private Touch touch;
+    private double releaseSpeed,lastMoveTime,lastMoveX;
+    private bool byRender;
+    private Armario? armario;
     private double modeUntil, petUntil, strokeStart, prevTick, peak, swing, spin, stretch, sampledX, sampledY, dropX, walkSpeed;
     private double lastKiss = -10, lastPop, lastGaze;
     private int kisses;
@@ -134,6 +138,9 @@ internal sealed class MascotWindow : Window
         sprite.Cursor = Cursors.Hand;
         RenderOptions.SetBitmapScalingMode(sprite, BitmapScalingMode.NearestNeighbor);
         Grid.SetRow(sprite, 1);
+        Grid.SetRowSpan(fx.Canopy,2);
+        fx.Canopy.VerticalAlignment=VerticalAlignment.Bottom;fx.Canopy.Height=252;
+        root.Children.Add(fx.Canopy);
         root.Children.Add(sprite);
         Grid.SetRowSpan(fx,2);
         fx.VerticalAlignment=VerticalAlignment.Bottom;
@@ -175,13 +182,14 @@ internal sealed class MascotWindow : Window
             BuiltIn();
             Extras.Organize();
             if (frames.Length == 0) ImportSprite();
-            clock.Tick += (_, _) => Tick();
+            clock.Tick += (_, _) => { if(!byRender)Tick(); };
             clock.Start();
             MakeTray();
             prevTick=Now;
         };
         Closed += (_, _) =>
         {
+            CompositionTarget.Rendering-=RenderTick;
             clock.Stop(); stage.Close();
             phone?.Dispose();
             if (tray != null) { tray.Visible = false; tray.Dispose(); }
@@ -203,6 +211,8 @@ internal sealed class MascotWindow : Window
         {
             var group=new MenuItem{Header=title}; menu.Items.Add(group); return group;
         }
+        Item("Armário…", OpenCloset);
+        menu.Items.Add(new Separator());
         Item("Beijinho",()=>SelectTouch(Touch.Kisses));
         Item("Carinho",()=>SelectTouch(Touch.Strokes));
         Item("Dar docinho",()=>Play(Mood.Candy,4760));
@@ -244,7 +254,7 @@ internal sealed class MascotWindow : Window
         Item("Conectar celular (mesmo Wi-Fi)", ConnectPhone);
         Item("Desconectar celular", () => { phone?.Dispose(); phone=null; pending=null; });
         var art=Group("Cartelas");
-        Item("Usar cartelas 3.1", BuiltIn,art);
+        Item("Usar cartelas 3.2", BuiltIn,art);
         Item("Importar cartelas antigas nesta sessão…", ImportSprite,art);
         Item("Colar imagem da área de transferência", Paste,art);
         Item("Abrir pasta das cartelas", OpenAlbum,art);
@@ -258,7 +268,7 @@ internal sealed class MascotWindow : Window
         }
         Toggle("Dançar com Spotify",()=>spotify.Enabled,v=>spotify.Enabled=v);
         Toggle("Resgate aleatório",()=>rescueEnabled,v=>rescueEnabled=v);
-        Item("Restaurar roupa original",()=>{try{closet.Set(new int[12]);shownFrame=-1;}catch(Exception ex){Error(ex);}},options);
+        Item("Restaurar roupa original",()=>{try{Wear(new int[12]);armario?.SelectLook(closet.Current);}catch(Exception ex){Error(ex);}},options);
         var check=new MenuItem{Header="Movimentos automáticos",IsCheckable=true,IsChecked=true};
         options.Items.Add(check); menu.Opened+=(_,_)=>check.IsChecked=auto;
         check.Click+=(_,_)=>{auto=check.IsChecked;if(!Airborne){ResetTouch();Change(Mood.Idle,0);}};
@@ -286,6 +296,7 @@ internal sealed class MascotWindow : Window
         tray = new WinForms.NotifyIcon { Icon = System.Drawing.SystemIcons.Application, Text = "Eduarda Mascote", Visible = true };
         var menu = new WinForms.ContextMenuStrip();
         void Item(string text, Action action) => menu.Items.Add(text, null, (_, _) => Dispatcher.Invoke(action));
+        Item("Armário…",OpenCloset);
         Item("Conectar celular", ConnectPhone);
         Item("Importar cartelas", ImportSprite);
         Item("Abrir pasta das cartelas",OpenAlbum);
@@ -301,7 +312,7 @@ internal sealed class MascotWindow : Window
         double bottom = Top + Height;
         if(Airborne)return;
         factor = newFactor;shownFrame=-1;
-        fx.Height=252*factor;
+        fx.Canopy.Height=fx.Height=252*factor;
         Width = 252 * factor;
         speech.FontSize = 14 * factor;
         balloon.MaxWidth = 242 * factor;
@@ -327,7 +338,7 @@ internal sealed class MascotWindow : Window
     private int Use(BitmapSource sheet)
     {
         if(Extras.IsEmbeddedArt(sheet))
-            throw new InvalidDataException("Essa cartela já vem na versão 3.1. Para recuperar as poses da 2.0, selecione Eduarda-96.png ou os dois arquivos Movimentos e Brincadeiras.");
+            throw new InvalidDataException("Essa cartela já vem na versão 3.2. Para recuperar as poses da 2.0, selecione Eduarda-96.png ou os dois arquivos Movimentos e Brincadeiras.");
         int kind=Atlas.Identify(sheet);
         var contents=Atlas.Slice(sheet,kind);
         switch(kind)
@@ -425,6 +436,7 @@ internal sealed class MascotWindow : Window
         pressed=true; dragging=false;
         pressScreen=PointToScreen(e.GetPosition(this));
         origin=new Point(Left,Top);
+        releaseSpeed=0;lastMoveTime=Now;lastMoveX=Left;
         sampledX=Left; sampledY=Top;
         sprite.CaptureMouse();
         if(touch==Touch.Strokes && !Airborne)
@@ -450,6 +462,12 @@ internal sealed class MascotWindow : Window
         if(dragging)
         {
             shaking.Sample(dx,dy,Now,factor); sick=shaking.Dizzy; Left=origin.X+dx; Top=origin.Y+dy; Clamp();
+            double elapsed=Now-lastMoveTime;
+            if(elapsed>=.008)
+            {
+                releaseSpeed=.55*releaseSpeed+.45*(Left-lastMoveX)/elapsed;
+                lastMoveTime=Now;lastMoveX=Left;
+            }
         }
     }
 
@@ -543,6 +561,13 @@ internal sealed class MascotWindow : Window
     private void Change(Mood next,int ms)
     {
         if(mood is Mood.Fetch or Mood.Rescue)stage.Close();
+        bool useRender=IsVisible && (next is Mood.Fall or Mood.Land);
+        if(useRender!=byRender)
+        {
+            byRender=useRender;prevTick=Now;
+            if(byRender)CompositionTarget.Rendering+=RenderTick;
+            else CompositionTarget.Rendering-=RenderTick;
+        }
         musicDance=false;
         if(next!=Mood.Grumpy)rude=false;
         mood=next; entered=DateTime.UtcNow;
@@ -587,7 +612,8 @@ internal sealed class MascotWindow : Window
     {
         if (Floor-Top<1) { Top=Floor;Change(Mood.Land,530);return; }
         dropX=Left;
-        flight.Begin(Floor-Top,factor);
+        var area=SystemParameters.WorkArea;
+        flight.Begin(Floor-Top,factor,Now-lastMoveTime>.1?0:releaseSpeed,Left-area.Left,area.Right-Width-Left);
         Change(Mood.Fall,0);
     }
 
@@ -631,6 +657,8 @@ internal sealed class MascotWindow : Window
         if(action.Mood is Mood.Walk or Mood.Run)StartWalk(false,action.Mood==Mood.Run);
         else Change(action.Mood,action.Ms);
     }
+
+    private void RenderTick(object? sender,EventArgs e){if(byRender)Tick();}
 
     private void Tick()
     {
@@ -681,7 +709,7 @@ internal sealed class MascotWindow : Window
                 {
                     retiringLeaf=flight.Opening>.1;
                     Top=Floor;
-                    Change(Mood.Land,580);
+                    Change(Mood.Land,retiringLeaf?770:530);
                 }
             }
             else if(mood is Mood.Walk or Mood.Run)
@@ -722,6 +750,7 @@ internal sealed class MascotWindow : Window
         int frame=Clips.Frame(mood,t,remaining,flight.Opening>.25);
         double roll=0,bob=0,dx=0,scale=1+.007*Math.Sin(3*t),sx=1;
         sprite.RenderTransformOrigin=Airborne && mood!=Mood.Land ? new Point(.5,.22) : new Point(.5,.97);
+        fx.CanopyBob=fx.CanopyFlex=fx.CanopyOffset=fx.Release=0;
         fx.Opening=0;fx.Tilt=0;fx.Petting=false;fx.Blush=0;fx.Throw=-1;fx.Pulse=0;
         switch(mood)
         {
@@ -734,15 +763,37 @@ internal sealed class MascotWindow : Window
                 else facing=1;
                 break;
             case Mood.Fall:
+            {
+                frame=flight.Frame;
                 fx.Opening=flight.Opening;
-                fx.Tilt=-5.5*Math.Cos(flight.Age*2.4)*flight.Opening;
-                roll=swing+fx.Tilt*.7;
-                bob=flight.Leaf?Math.Sin(t*4.8)*2:0;
+                fx.Tilt=flight.Tilt;
+                fx.CanopyFlex=flight.Flex;
+                fx.CanopyOffset=-flight.Swing*.86;
+                fx.CanopyBob=flight.Float*.4;
+                roll=swing*.55+flight.Swing;
+                bob=flight.Float;
+                dx=flight.Swing*.7;
                 break;
+            }
             case Mood.Land:
-                fx.Opening=retiringLeaf ? Math.Clamp(1-t/.18,0,1):0;
-                scale=1-.11*Hop(t/.19)+.04*Hop((t-.19)/.17);
-                sx=1+.08*Hop(t/.21); break;
+            {
+                if(retiringLeaf)
+                {
+                    double u=Math.Clamp(t/.61,0,1);
+                    fx.Release=u*u*(3-2*u);
+                    fx.Opening=flight.Opening*(1-.19*fx.Release);
+                    if(t>=.61)fx.Opening=0;
+                    fx.Tilt=flight.Tilt*(1-fx.Release);
+                    fx.CanopyFlex=flight.Flex*(1-fx.Release);
+                    frame=t<.075?211:t<.152?212:t<.266?213:t<.37?214:215;
+                    bob=-3.0*Hop((t-.23)/.22);
+                    roll=-1.7*Hop(t/.21)+1.2*Hop((t-.21)/.23);
+                }
+                double press=Hop(t/.205),rebound=Hop((t-.205)/.245);
+                scale=1-(retiringLeaf ? .065 : .11)*press+.032*rebound;
+                sx=1+.06*press-.021*rebound;
+                break;
+            }
             case Mood.Walk: bob=-2.2*Math.Abs(Math.Sin(t*Math.PI/.312)); break;
             case Mood.Run: bob=-4*Math.Abs(Math.Sin(t*Math.PI/.216)); break;
             case Mood.Watch:
@@ -816,9 +867,10 @@ internal sealed class MascotWindow : Window
         fx.Elapsed=t;
         fx.Action=mood is Mood.Rainbow or Mood.Reply or Mood.Scroll or Mood.Selfie or Mood.Boss ? mood:Mood.Idle;
         if(mood==Mood.Drag && sick)roll+=Math.Sin(8*t)*5;
+        if(fx.Opening>0)(fx.LeftHand,fx.RightHand)=Glide.Hands(frame,dx,bob,roll,sx,scale,!closet.Plain,mood==Mood.Land);
         if(frame!=shownFrame)
         {
-            var src=frame<96 ? frames[frame] : Extras.Frames[frame-96];
+            var src=OutfitSource(frame);
             sprite.Margin=new Thickness(0,closet.Plain?0:-31.5*factor,0,0);
             sprite.Source=closet.Frame(src,frame);shownFrame=frame;
         }
@@ -956,14 +1008,16 @@ internal sealed class MascotWindow : Window
         w.Top=w.Floor-355;w.BeginDrop();
         w.ReceiveMessage("🐾","dog");
         Require(w.mood==Mood.Fall && w.pending!=null && w.flight.Leaf,"message during flight");
-        w.flight.Step(.35,1);w.RenderFrame();
+        w.flight.Step(.56,1);w.RenderFrame();
         Require(w.fx.Opening>.9,"leaf opening");
         w.Change(Mood.Idle,0);w.Tick();
         Require(w.speech.Text=="🐾" && w.mood==Mood.Dog,"queued message");
         w.ReceiveMessage(new string('x',240),"dog");
         Require(w.Height>252 && w.mood==Mood.Dog && !w.angryExit,"phone speech");
+        w.CheckGlide();
         w.Close();
         LookTests.Check();
+        MotionChecks.Check();
         return MakeQr("http://127.0.0.1:12345/#key=test").PixelWidth>0;
     }
 
@@ -976,14 +1030,62 @@ internal sealed class MascotWindow : Window
             var outfit=values==null?closet.Current:Wardrobe.Normalize(values);
             if(path=="/dress")
             {
-                closet.Set(outfit);
-                shownFrame=-1;
-                if(!Airborne && !pressed && !angryExit && Now>cooldown)Change(Mood.Wave,1800);
-                else RenderFrame();
+                Wear(outfit);
+                armario?.SelectLook(outfit);
             }
             var avatar=Convert.ToBase64String(Wardrobe.Preview(pose<96?frames[pose]:Extras.Frames[pose-96],outfit,pose));
             return System.Text.Json.JsonSerializer.Serialize(new {look=outfit,avatar,wardrobeVersion=31,full=mainArt!=null&&funArt!=null});
         }).Task;
+
+    private void CheckGlide()
+    {
+        BuiltIn();speech.Text="";balloon.Visibility=Visibility.Hidden;
+        phoneSpeech=false;PositionBubble(Floor+Height);
+        closet.Set(new[]{11,4,3,15,1,3,5,3,0,0,3,1},false);
+        var visual=new DrawingVisual();
+        using(var stage=visual.RenderOpen())
+        {
+            stage.DrawRectangle(Px.Ink("ede6f5"),null,new Rect(0,0,1080,810));
+            flight.Begin(490,1);Change(Mood.Fall,0);
+            int n=0;
+            foreach(double at in new[]{.04,.23,.41,.68,1.07,1.56,2.3,3.2,4.1,5.15,6.0,6.4})
+            {
+                while(flight.Age+.001<at&&flight.HeightLeft>0)flight.Step(Math.Min(.016,at-flight.Age),1);
+                if(flight.HeightLeft<=0)
+                {
+                    if(mood!=Mood.Land){retiringLeaf=true;Change(Mood.Land,770);}
+                    entered=DateTime.UtcNow.AddMilliseconds(n==10?-120:-435);
+                }
+                RenderFrame();
+                root.Measure(new Size(252,252));root.Arrange(new Rect(0,0,252,252));root.UpdateLayout();
+                var image=new RenderTargetBitmap(252,252,96,96,PixelFormats.Pbgra32);
+                image.Render(root);image.Freeze();
+                stage.DrawImage(image,new Rect(9+270*(n%4),9+270*(n/4),252,252));n++;
+            }
+        }
+        var bitmap=new RenderTargetBitmap(1080,810,96,96,PixelFormats.Pbgra32);bitmap.Render(visual);
+        MotionChecks.Save(bitmap,"queda.jpg");
+    }
+
+    private ImageSource OutfitSource(int i)=>i<96?frames[i]:i<192?Extras.Frames[i-96]:Glide.Frames[i-192];
+
+    private void Wear(int[] outfit)
+    {
+        closet.Set(outfit);shownFrame=-1;
+        if(!Airborne && !pressed && !angryExit && Now>cooldown)Change(Mood.Wave,1800);
+        else RenderFrame();
+    }
+
+    private void OpenCloset()
+    {
+        if(armario!=null)
+        {
+            armario.WindowState=WindowState.Normal;armario.Activate();return;
+        }
+        armario=new Armario(closet.Current,OutfitSource,Wear){Owner=this};
+        armario.Closed+=(_,_)=>armario=null;
+        armario.Show();
+    }
 
     private void ConnectPhone()
     {

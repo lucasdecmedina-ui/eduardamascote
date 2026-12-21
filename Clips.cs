@@ -85,30 +85,3 @@ internal static class Clips
         90=>18,91=>21,92=>19,93=>30,94 or 95=>31,_=>3
     };
 }
-
-internal sealed class Flight
-{
-    public double HeightLeft, Speed, Age, Sway, Opening;
-    public bool Leaf;
-    public void Begin(double height,double scale)
-    {
-        HeightLeft=Math.Max(0,height);
-        Age=Speed=Sway=Opening=0;
-        Leaf=height>=86*scale;
-    }
-    public bool Step(double delta,double scale)
-    {
-        Age+=delta;
-        double ramp=Math.Clamp((Age-.095)/.22,0,1);
-        Opening=Leaf ? ramp*ramp*(3-2*ramp) : 0;
-        Speed+=1250*scale*delta;
-        if (Opening>0)
-        {
-            var max=scale*(258-168*Opening);
-            Speed=Math.Min(Speed,max);
-        }
-        HeightLeft=Math.Max(0,HeightLeft-Speed*delta);
-        Sway=Opening*scale*(29*Math.Sin(Age*2.4)+6*Math.Sin(Age*4.8))*Math.Min(1,Age*2);
-        return HeightLeft<=0;
-    }
-}

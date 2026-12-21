@@ -18,7 +18,7 @@ jobs:
           dotnet-version: '8.0.x'
       - name: Publish standalone Windows executable
         run: dotnet publish EduardaMascote.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o dist
-      - name: Test 192 frames, wardrobe, gestures, leaf, album, QR and phone delivery
+      - name: Test 216 frames, wardrobe, gestures, leaf, album, QR and phone delivery
         timeout-minutes: 2
         shell: pwsh
         run: |
@@ -27,11 +27,17 @@ jobs:
             if (Test-Path -LiteralPath 'test-failure.txt') { Get-Content -LiteralPath 'test-failure.txt' }
             throw "Mascot self-test failed: $($result.ExitCode)"
           }
+          foreach ($label in @("armario","queda")) {
+            $sample = [Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path "$label.jpg")))
+            for ($i=0; $i -lt $sample.Length; $i+=4000) {
+              Write-Output ("$label=" + $sample.Substring($i, [Math]::Min(4000, $sample.Length - $i)))
+            }
+          }
       - name: Include new sprite sheets
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist/Cartelas
-          Copy-Item -LiteralPath Cartelas/Movimentos.png,Cartelas/Brincadeiras.png,Cartelas/Reacoes.png,Cartelas/Cotidiano.png -Destination dist/Cartelas
+          Copy-Item -LiteralPath Cartelas/Pouso.png,Cartelas/Movimentos.png,Cartelas/Brincadeiras.png,Cartelas/Reacoes.png,Cartelas/Cotidiano.png -Destination dist/Cartelas
       - uses: actions/upload-artifact@v4
         with:
           name: EduardaMascote-Windows

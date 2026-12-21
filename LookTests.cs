@@ -28,10 +28,10 @@ internal static class LookTests
         foreach(int[] suit in Fits)
         {
             wardrobe.Set(suit,false);
-            for(int i=0;i<192;i++)
+            for(int i=0;i<216;i++)
             {
                 if(i is >=120 and <132)continue;
-                var src=i<96?Extras.Base[i]:Extras.Frames[i-96];
+                var src=i<96?Extras.Base[i]:i<192?Extras.Frames[i-96]:Glide.Frames[i-192];
                 var rendered=(BitmapSource)wardrobe.Frame(src,i);
                 if(rendered.PixelWidth!=240||rendered.PixelHeight!=222)throw new Exception("dimensions "+i);
                 var original=new byte[240*190*4];var result=new byte[original.Length];
@@ -42,7 +42,7 @@ internal static class LookTests
                     int end=(Poses.Map[i].EyeY+15)*960;
                     if(!original.AsSpan(0,end).SequenceEqual(result.AsSpan(0,end)))throw new Exception("face affected "+i);
                 }
-                if(i is 0 or 8 or 37 or 47 or 74 or 183)
+                if(i is 0 or 8 or 37 or 47 or 74 or 183 or 199)
                 {
                     using var bytes=new MemoryStream(Wardrobe.Preview(src,suit,i));
                     var copy=Atlas.Read(bytes);

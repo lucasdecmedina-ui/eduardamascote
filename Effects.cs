@@ -61,6 +61,19 @@ internal sealed class Effects : FrameworkElement
         ("#FFF0AE","M3,2 h3 v2 h-3 Z"));
     private readonly List<(double X,double Y,double Born,double V,double Size)> hearts=new();
     internal double Time, Elapsed, Opening, Tilt, Stroke, Blush;
+    internal double CanopyFlex,CanopyOffset,CanopyBob,Release;
+    internal Point LeftHand,RightHand;
+    internal readonly FrameworkElement Canopy;
+    private sealed class BackgroundLayer : FrameworkElement
+    {
+        private readonly Effects owner;
+        public BackgroundLayer(Effects fx)
+        {
+            owner=fx;IsHitTestVisible=false;
+            RenderOptions.SetBitmapScalingMode(this,BitmapScalingMode.NearestNeighbor);
+        }
+        protected override void OnRender(DrawingContext dc)=>owner.DrawLeaf(dc,ActualWidth/252);
+    }
     internal bool Petting;
     internal bool Dizzy;
     internal Mood Action;
@@ -68,6 +81,7 @@ internal sealed class Effects : FrameworkElement
     internal double Pulse;
     public Effects()
     {
+        Canopy=new BackgroundLayer(this);
         IsHitTestVisible=false;
         RenderOptions.SetBitmapScalingMode(this,BitmapScalingMode.NearestNeighbor);
     }
@@ -84,30 +98,56 @@ internal sealed class Effects : FrameworkElement
     internal void Advance(double now)
     {
         Time=now;
+        if(Opening>0||painted)Canopy.InvalidateVisual();
         for(int i=hearts.Count-1;i>=0;i--) if(now-hearts[i].Born>1.05) hearts.RemoveAt(i);
         if (Dizzy || Action!=Mood.Idle || Opening>0 || Petting || Blush>0 || Throw>=0 || Pulse>0 || hearts.Count>0 || painted)
             InvalidateVisual();
     }
 
     private bool painted;
-    private static readonly Pen Rope = new(Cord,1.8);
+    private static readonly Pen Rope = new(Cord,1.9);
+    private static readonly Pen Stitch = new(Ink("#F2C786"),.72);
+    private void DrawLeaf(DrawingContext dc,double k)
+    {
+        if(k<=0 || Opening<=.001)return;
+        double open=Math.Clamp(Opening,0,1),detach=Math.Clamp(Release,0,1);
+        double lift=Math.Sin(detach*Math.PI);
+        double x=126+CanopyOffset+32*detach;
+        double y=65-29*open+CanopyBob+32*detach*detach-13*lift;
+        double half=104*open*(1+.014*CanopyFlex)*(1-.54*detach);
+        double height=(73+CanopyFlex*3.4)*(.28+.72*open)*(1-.45*detach);
+        double angle=Tilt+detach*29+3.6*lift;
+        var spin=new RotateTransform(angle,x,y);
+        dc.PushTransform(new ScaleTransform(k,k));
+        dc.PushOpacity(Math.Clamp(open*2,0,1)*(1-detach*detach));
+        void StringTo(int side,Point hand)
+        {
+            var from=spin.Transform(new Point(x+side*half*.78,y+height*.125));
+            double pull=1-Math.Pow(1-open,3);
+            var tip=from+(hand-from)*(pull*(1-Math.Min(1,detach*2.2)));
+            double slack=(1-open)*15+10*detach+2.5*Math.Sin(Time*4.5+side);
+            var bend=new Point((from.X+tip.X)*.5+side*slack,(from.Y+tip.Y)*.5+Math.Abs(slack)*.45);
+            var cord=new StreamGeometry();
+            using(var path=cord.Open())
+            {
+                path.BeginFigure(from,false,false);
+                path.QuadraticBezierTo(bend,tip,true,false);
+            }
+            dc.DrawGeometry(null,Rope,cord);
+            dc.DrawGeometry(null,Stitch,cord);
+        }
+        if(detach<.46){StringTo(-1,LeftHand);StringTo(1,RightHand);}
+        dc.PushTransform(spin);
+        dc.DrawImage(Leaf,new Rect(x-half,y-height*.5,2*half,height));
+        dc.Pop();dc.Pop();dc.Pop();
+    }
+
     protected override void OnRender(DrawingContext dc)
     {
         var k=ActualWidth/252;
         if(k<=0)return;
         dc.PushTransform(new ScaleTransform(k,k));
         painted=Dizzy || Action!=Mood.Idle || Opening>0 || Petting || Blush>0 || Throw>=0 || Pulse>0 || hearts.Count>0;
-        if(Opening>0)
-        {
-            dc.PushTransform(new RotateTransform(Tilt,126,65));
-            var open=Math.Clamp(Opening,0,1);
-            // The harness meets the raised hands without running across the face.
-            double dx=94*open, y=78-29*open;
-            dc.DrawLine(Rope,new Point(126-dx+9,y),new Point(65,143));
-            dc.DrawLine(Rope,new Point(126+dx-9,y),new Point(188,143));
-            dc.DrawImage(Leaf,new Rect(126-110*open,68-65*open,220*open,79*open));
-            dc.Pop();
-        }
         Reactions.Draw(dc,Action,Elapsed,Dizzy);
         if(Petting)
         {
