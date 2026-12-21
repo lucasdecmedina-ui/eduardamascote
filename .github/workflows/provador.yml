@@ -13,5 +13,24 @@ jobs:
     timeout-minutes: 4
     steps:
       - uses: actions/checkout@v4
+      - name: Conferir os links públicos do protótipo
+        if: hashFiles('Provador-Eduarda.zip') != ''
+        run: |
+          set -euo pipefail
+          for file in Provador-Eduarda.zip Looks-Eduarda.jpg Camadas-Eduarda.png; do
+            url="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_REF_NAME/$file"
+            curl -fsSL --retry 3 --retry-all-errors --proto '=https' "$url" -o "$file.check"
+            cmp "$file" "$file.check"
+            echo "PROVA link verificado $url"
+          done
+          unzip -tq Provador-Eduarda.zip.check
+          unzip -p Provador-Eduarda.zip.check Looks-Eduarda.jpg | cmp - Looks-Eduarda.jpg
+          unzip -p Provador-Eduarda.zip.check Provador-Eduarda.html | grep 'Provador da Eduarda' >/dev/null
       - name: Conferir o protótipo no Chrome
-        run: node ensaio/testar.mjs
+        run: |
+          set -euo pipefail
+          node ensaio/testar.mjs | grep 'PROVA '
+          if test -f Provador-Eduarda.zip.check; then
+            unzip -p Provador-Eduarda.zip.check Provador-Eduarda.html | cmp - Provador-Eduarda.html
+            echo "PROVA HTML do download confere com o testado no Chrome"
+          fi
