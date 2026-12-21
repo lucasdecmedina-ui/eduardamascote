@@ -27,12 +27,6 @@ jobs:
             if (Test-Path -LiteralPath 'test-failure.txt') { Get-Content -LiteralPath 'test-failure.txt' }
             throw "Mascot self-test failed: $($result.ExitCode)"
           }
-          foreach ($label in @("armario","queda")) {
-            $sample = [Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path "$label.jpg")))
-            for ($i=0; $i -lt $sample.Length; $i+=4000) {
-              Write-Output ("$label=" + $sample.Substring($i, [Math]::Min(4000, $sample.Length - $i)))
-            }
-          }
       - name: Include new sprite sheets
         shell: pwsh
         run: |
