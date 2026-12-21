@@ -35,13 +35,13 @@ body:"M111 109 Q115 106 119 106 L126 110 Q135 117 131 127 L131 140 Q120 140 106 
 neck:"M119 106 Q123 111 126 111",center:[131,124,10,16,24],
 sleeves:[["M119 108 Q109 104 104 121 Q111 120 119 125 Q125 112 119 108Z","M104 120 Q112 119 120 124",105,114,121,120],["M125 111 Q135 116 134 126 L129 127 L126 118","M130 126 L137 126",134,120,129,123]],
 arms:"M105.7 121 Q113 121 118 125 L114 137 Q117 144 110 149 Q105 153 98 146 Q94 140 100 135Z",
-rear:"M101 135 Q110 137 121 139 L116 152 Q113 168 115 175 L84.8 179 Q87 168 92 157 L97 146Z",
+rear:"M101 135 Q108 137 121 139 L116 152 Q113 168 115 175 L84.8 179 Q87 168 92 157 L97 146Z",
 front:"M106 136 L130 139 Q135 143 136 156 L141 160 Q132 167 115 177 Q113 161 110 158 L104 154",
 crease:"M118 143 Q114 148 114 152 M118 168 Q125 160 134 160 M116 171 L121 167 M102 165 L111 167 M95 171 Q102 169 112 172",
 belt:"M103 135 Q120 139 130 139",
 skirt:"M100 134 Q114 137 131 139 Q133 147 141 154 L136 157 Q130 160 124 158 Q116 160 111 158 Q104 159 100 157 L88 156 Q94 148 100 134Z",
 seams:[[100,138,90,156],[106,140,99,158],[113,141,111,158],[121,142,125,159],[127,142,136,157]],
-detail:[128,141,9],patches:[[102,160,3],[126,152,-18]],shoes:[[99,178,32,18,11,1],[130,169,35,18,-36,1]]},
+detail:[128,141,9],patches:[[102,160,3],[126,152,-18]],shoes:[[99.5,177,32,18,11,1],[130,168,34,18,-36,1]]},
 { // seated cross-legged
 body:"M101 131 L111 126 Q120 134 125 129 Q131 128 135 133 L136 151 124 161 L103 151Z",
 neck:"M111 126 Q118 135 124 133 Q127 132 126 129",center:[121,145,0,28,24],
@@ -49,11 +49,11 @@ sleeves:[["M111 128 Q97 125 92 143 Q100 142 109 146 L111 138","M91 143 Q99 141 1
 arms:"M94 142 Q102 142 108 146 Q111 151 122 155 Q128 161 122 168 Q115 174 105 164 Q87 158 94 142Z M135 144 Q138 140 144 141 Q155 152 142 161 Q138 172 129 169 Q122 165 127 157 Q135 152 135 144Z",
 rear:"M118 155 L136 154 Q151 151 159 157 Q170 167 161 178 Q152 187 134 184 L119 174Z",
 front:"M124 156 Q104 158 96 157 Q83 157 79 166 Q73 184 94 188 L112 187 126 178Z",
-crease:"M88 161 Q94 160 99 163 M106 167 Q101 173 106 180 M82 178 Q91 185 101 182 M150 159 Q159 159 161 166 M150 169 Q154 172 154 178 M137 166 L142 174",
+crease:"M88 161 Q94 160 99 163 M106 167 Q101 173 106 180 M82 178 Q91 185 101 182 M150 159 Q159 159 161 166 M150 169 Q153 173 154 178 M137 166 L142 174",
 belt:"M101 157 Q121 152 145 156",
 skirt:"M99 156 Q120 153 144 155 Q161 154 163 166 Q153 171 146 170 Q137 175 127 173 Q112 176 100 172 Q87 174 79 169 Q80 157 99 156Z",
 seams:[[97,157,85,171],[104,157,100,173],[114,158,113,174],[129,157,131,174],[140,157,146,171],[147,158,159,169]],
-detail:[124,157,0],patches:[[94,175,-16],[154,171,20]],shoes:[[139,179,23,17,41,2],[118,180,23,17,-41,2]]},
+detail:[124,157,0],patches:[[94,175,-16],[154,171,20]],shoes:[[139.5,178,21,16,20,2],[118.5,178.5,21,16,-20,2]]},
 { // knee back, arms high
 body:"M103 108 L110 105 Q117 113 124 109 L129 106 Q138 115 135 126 L136 141 Q118 143 98 135 Q102 128 100 120Z",
 neck:"M110 105 Q117 114 124 111 L125 108",center:[119,124,6,30,25],
@@ -65,7 +65,7 @@ crease:"M106 141 Q102 148 108 150 M94 145 Q90 149 95 155 M100 161 Q109 162 111 1
 belt:"M98 135 Q116 142 135 140",
 skirt:"M97 134 Q115 141 135 139 Q136 147 142 157 L135 160 Q130 160 127 159 Q119 161 113 157 Q106 158 102 155 Q95 155 92 152 L83 148 Q90 143 97 134Z",
 seams:[[97,137,87,150],[104,139,94,153],[111,142,103,156],[119,142,114,158],[127,143,128,160],[133,142,138,158]],
-detail:[117,142,8],patches:[[104,153,27],[124,160,15]],shoes:[[114.5,179.5,31,17,4,0],[84,154,30,17,-70,3]]},
+detail:[117,142,8],patches:[[104,153,27],[124,160,15]],shoes:[[114.5,179,31,17,4,0],[84,154,29,17,104,3]]},
 { // floating
 body:"M103 101 L110 99 Q118 108 125 102 L130 101 L132 112 130 119 132 130 Q116 131 95 122 L101 111Z",
 neck:"M110 99 Q118 109 124 106 L126 102",center:[116,116,12,28,22],
@@ -121,9 +121,9 @@ function tee(d,p,k,n){
   })
  })
  if(n!==1)sleeve(p.sleeves[0])
- line(d,p.neck,ink,3.7);line(d,p.neck,rib,1.75)
+ line(d,p.neck,ink,3.2);line(d,p.neck,rib,1.75)
  if(k===2)pivot(d,cx-1,cy-h*.49,rot,()=>{
-   if(n===1) path(d,"M-10 -9 L-5 -10 1 -4 -6 1Z","#fffbff","#4a4160",1)
+   if(n===1) path(d,"M-10 -4 L-7 -5 0 -1 -5 3Z","#fffbff","#4a4160",1)
    else{
      path(d,"M-11 -7 L-8 -7 Q-5 -3 1 -1 L-6 3Z M1 -1 Q5 -1 6 -6 L9 -5 8 3Z","#fff6f7","#4a4160",1)
      line(d,"M-9 -4 L-6 1 0 -1","#ccbcd7",.8)
@@ -138,7 +138,7 @@ function legs(d,p,k,n){
  ["#170f1e","#382739","#524057","#ffedde"],
  ["#20172e","#40405b","#686a8c","#c4a5a3"],
  ["#2e4167","#799bca","#aec5e4","#ffe1b5"],
- ["#361725","#f2dbea","#fff9fd","#9f7993"]][k]
+ ["#734956","#e7cdd9","#fff6f2","#9f7993"]][k]
  const widths=[[[120,142],[91,124]],[[88,117],[104,138]],[[125,165],[78,124]],[[103,134],[86,119]],[[94,135],[66,114]]][n]
  for(let j=0;j<2;j++){
   let [l,r]=widths[j],s=j?p.front:p.rear
@@ -165,8 +165,8 @@ function legs(d,p,k,n){
    }else{
      pivot(d,cx,cy,a,()=>{
        for(let x=-14;x<15;x+=3)line(d,'M'+x+' -15v34',deep+"26",.8)
-       line(d,'M-25 2 Q-6 6 24 2',deep+"55",1.4)
-       line(d,'M-25 1 Q-6 5 24 1',k===3?'#fffefa':'#f5dceb',1.4)
+       if(n!==2)line(d,'M-25 2 Q-6 6 24 2',deep+"55",1.4)
+       if(n!==2)line(d,'M-25 1 Q-6 5 24 1',k===3?'#fffefa':'#f5dceb',1.3)
      })
    }
   })
@@ -202,8 +202,9 @@ function legs(d,p,k,n){
  pivot(d,...p.detail,()=>{
   if(mini){
    if(k===0){
+    d.save();if(n===1)d.scale(-.8,1);if(n===4)d.scale(.81,1)
     line(d,'M6 -1 Q12 9 18 3','#211220',1.9)
-    for(let t=0;t<=1;t+=.105) dot(d,6+t*12,-1+20*t-16*t*t,.85,'#f9e9da')
+    for(let t=0;t<=1;t+=.105) dot(d,6+t*12,-1+20*t-16*t*t,.85,'#f9e9da');d.restore()
    }
    d.translate(k===3&&n!==1?6:0,0)
    path(d,"M-4 -2.5h8v5h-8Z","#2b1930","#f8dfce",1.3)
@@ -224,36 +225,49 @@ function shoe(d,k,[x,y,w,h,rot,view],j){
   const color=['#403041','#382431','#ed75a0','#341e2b'][k]
   const light=['#625264','#695069','#ffbfd8','#785062'][k]
   const sole=boot||bow?'#251626':'#fff0e6',lace=boot?'#ff5897':'#fff7ef'
-  if(view===2||view===3||view===4){
-   let soleH=view===4?1.8:view===3?-1:3
-   const a=boot?-14:-9
-   path(d,'M-14 4 Q-16 -6 -12 '+a+' Q0 '+(a-1)+' 12 '+a+' Q16 -6 14 4 Q0 11 -14 4Z',gradient(d,-14,0,14,0,color,light,color),ink,1.6)
-   if(boot||pink||k===0){
-     for(let y0=a+2;y0<=-4;y0+=3)line(d,'M-6 '+y0+'L6 '+(y0+1),lace,1.2)
+  if(view===2){
+   const rect=[[40,827,155,208],[393,775,150,264],[734,823,163,217],[1095,808,155,226]][k]
+   let height=boot?24:bow?22:20
+   path(d,"M-13 -6 Q0 -11 13 -6 Q18 9 0 10 Q-18 10 -13 -6Z",color,ink,.8)
+   part(d,3,...rect,-15,10-height,30,height)
+   line(d,"M-12 6 Q-5 10 6 8",ink,.85)
+   return
+  }
+  if(view===4){
+   const a=boot?-15:-10
+   path(d,'M-14 3 Q-16 -6 -12 '+a+' Q0 '+(a-1)+' 12 '+a+' Q16 -6 14 4 Q0 11 -14 4Z',gradient(d,-14,0,14,0,color,light,color),ink,1.45)
+   if(!bow){
+     for(let y0=a+2;y0<=-5;y0+=3){
+       line(d,'M-6 '+y0+'l12 1.6 M6 '+y0+'l-12 1.6',lace,1.1)
+     }
    }else{
      line(d,"M-13 -9 Q0 -6 12 -9","#fff2f7",2.6)
      path(d,'M0 -5 L-6 -8V-2L0 -4 6 -2V-8Z','#f1253e',ink,.8)
    }
-   if(!bow&&!boot)path(d,'M-12 1 Q-8 -6 0 -5 Q9 -5 13 2Z',sole)
-   let s="M-14 "+soleH+" Q-8 "+(soleH-3)+" 0 "+(soleH-2)+" Q9 "+(soleH-2)+" 14 "+soleH+" C16 13 -16 13 -14 "+soleH+"Z"
-   line(d,s,ink,3.3);path(d,s,view===4||boot?'#332332':sole,sole,1.4)
-   if(view===4)line(d,'M-9 4 Q-1 2 9 4 M-7 6 Q0 4 6 6','#75606a',.84)
+   if(!bow&&!boot)path(d,'M-12 1 Q-8 -5 0 -4 Q9 -4 13 2Z',gradient(d,0,-3,0,2,"#fffaf5","#cbaeb3"),ink,.85)
+   const s='M-14 2 Q-9 -2 0 -1 Q11 -1 14 3 C16 12 -16 12 -14 2Z'
+   line(d,s,ink,3.3);path(d,s,"#3d2a32",sole,1.45)
+   line(d,'M-10 3 Q-1 1 9 4 M-8 5 Q0 3 6 6','#796369',.82)
    return
   }
-  if(view===1){
+  if(view===1||view===3){
    const a=boot?-13:-8
-   let s='M-15 5 L-14 '+a+' L2 '+(a+1)+' Q6 -4 10 -3 Q16 -2 15 6 Q2 11 -15 6Z'
+   let s='M-14 5 Q-17 0 -12 '+a+' Q-8 '+(a+2)+' 1 '+a+' Q6 -4 10 -3 Q17 -1 15 6 Q4 10 -14 6Z'
    path(d,s,gradient(d,-14,-6,10,5,color,light,color),ink,1.7)
    if(bow){
-    line(d,"M-14 -8 L2 -7 6 -3","#fff4f9",3.2)
+    line(d,"M-13 -8 Q-8 -6 2 -7 L6 -3","#fff4f9",3.2)
     path(d,"M3 -4 L-2 -7 -3 -2 3 -3 8 -1 8 -6Z","#ed2941",ink,.9)
+    dot(d,9,1,1.2,"#fff8e6")
    }else{
-    for(let i=0;i<(boot?4:3);i++)line(d,"M"+(-5+2*i)+" "+(a+1+2*i)+"l6 1",lace,1.52)
-    if(!boot)path(d,'M5 4 Q6 -3 11 -2 Q15 -1 15 4Z',sole,ink,.6)
+    line(d,'M-12 -4 Q-10 3 -4 4 M-12 -6 L-5 -5',light,1.25)
+    for(let i=0;i<(boot?4:3);i++){let x0=-4+2.3*i,y0=a+2.4+2*i
+     dot(d,x0,y0,1.35,ink);line(d,'M'+x0+' '+y0+'l5 -1.5',lace,1.5)}
+    if(!boot)path(d,'M5 4 Q5 -3 10 -2 Q15 -1 15 4Z',sole,ink,.7)
     if(pink)star(d,-8,0,3.3,"#fff1f5",.7)
    }
-   path(d,'M-15 3 Q3 6 15 3 L15 6 Q11 12 -15 7Z',sole,ink,1.4)
-   line(d,"M-14 5 Q0 8 14 5",boot||bow?light:color,.85)
+   path(d,'M-15 2 Q0 6 15 2 Q17 8 9 8 Q-13 11 -15 6Z',sole,ink,1.45)
+   line(d,"M-14 4 Q0 8 14 4",boot||bow?light:color,.85)
+   if(boot)for(let x=-12;x<14;x+=4)line(d,"M"+x+" 8v-2",ink,1.2)
    return
   }
   // Front view uses the exact shoe artwork of the swatch.
@@ -289,14 +303,40 @@ function dress(n,a,b,c){
  for(let i of [0,1+a,5+b,9+c,13])d.drawImage(outfits[n][i],0,0)
  return canv
 }
-function panel(detail){
- let c=cvs(5*(detail?304:185),4*(detail?210:196)),d=ctx(c)
- d.fillStyle="#f2e9f6";d.fillRect(0,0,c.width,c.height)
- for(let i=0;i<5;i++)for(let j=0;j<4;j++){
- let f=dress(i,j,j,j)
- if(detail)d.drawImage(f,48,95,152,95,304*i,210*j+10,304,190)
- else d.drawImage(f,30,0,185,190,i*185,j*196,185,190)
- }
- return url(c)
+
+function canopy(d){
+ d.save();d.lineCap='round'
+ for(let p of ["M42 47 L83 148","M191 46 L155 149"]){line(d,p,"#67432d",2.1);line(d,p,"#e7b47b",.95)}
+ d.translate(16,1);d.scale(2.53,2.38)
+ for(let [c,p] of [["#193D34","M0,21 Q12,21 20,11 Q40,-6 66,9 L81,18 L74,21 L70,20 L67,24 L57,23 L52,26 L45,25 L41,28 L34,25 L28,27 L24,24 L17,25 L13,22 L5,23 Z"],["#448948","M6,21 Q12,20 21,12 Q42,-4 65,10 L78,18 L73,19 L69,18 L66,22 L56,21 L52,24 L44,23 L41,26 L34,23 L28,25 L24,22 L17,23 L13,20 Z"],["#83C858","M11,20 Q31,-1 52,6 Q66,8 78,18 Q49,8 11,20 Z"],["#BEE673","M14,19 Q29,3 48,6 L33,10 L26,14 Z M46,7 L56,7 L65,12 Z"],["#61B44C","M18,19 L33,15 L24,21 Z M28,22 L42,13 L39,24 Z M46,14 L60,15 L62,21 L54,19 L47,21 Z"],["#286643","M5,21 Q34,7 72,16 Q41,10 5,23 Z M19,17 L35,18 L29,16 Z M38,14 L31,21 L42,13 Z M49,13 L56,21 L52,13 Z M59,14 L67,19 L62,13 Z"],["#E1F991","M6,21 Q35,8 72,16 Q37,10 6,22 Z M23,15 L30,8 L26,15 Z M38,13 L44,6 L41,13 Z M54,13 L51,8 L57,13 Z"],["#FCFFDD","M33,9 h3 v2 h-3 Z M59,10 h2 v2 h-2 Z"]])path(d,p,c)
+ d.restore()
 }
-let result={full:panel(false),details:panel(true)}
+function show(d,n,a,b,c){
+ if(n===4)canopy(d)
+ d.drawImage(dress(n,a,b,c),0,n===4?62:58)
+}
+
+function checkLayers(){
+ let stats=[]
+ for(let n=0;n<5;n++){
+ let ref=ctx(bases[n]).getImageData(0,0,240,190).data, missing=new Set(), trims=[],samples=0,similar=0,min=1e8
+ for(let a=0;a<4;a++)for(let b=0;b<4;b++)for(let c=0;c<4;c++){
+   let pix=ctx(dress(n,a,b,c)).getImageData(0,0,240,190).data
+   let edge=0,loss=0;for(let y=0;y<190;y++)for(let x=0;x<240;x++){
+    let idx=(x+y*240)*4
+    if(y<96&&ref[idx+3]===255&&([0,1,2,3].some(i=>ref[idx+i]!==pix[idx+i])))throw Error("Cabeça mudou "+n)
+    if(y===189&&pix[idx+3]>140)edge++
+    if(ref[idx+3]>230&&pix[idx+3]<120){missing.add(x+"-"+y);loss++}
+   }
+   samples++;if(a===b&&b===c)trims.push([edge,loss])
+ }
+ stats.push({n,samples,trims,loss:missing.size,ex:[...missing].slice(0,25)})
+ }
+ return stats
+}function panel(){
+ let c=cvs(5*240,4*262),d=ctx(c)
+ d.fillStyle="#f2e9f6";d.fillRect(0,0,c.width,c.height)
+ for(let i=0;i<5;i++)for(let j=0;j<4;j++){d.save();d.translate(240*i,262*j);show(d,i,j,j,j);d.restore()}
+ return url(c,'jpeg',.975)
+}
+let result={full:panel(),stats:btoa(JSON.stringify(checkLayers()))}
