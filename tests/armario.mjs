@@ -22,6 +22,9 @@ const click=(id,index)=>list[id].children[index].onclick();
 for(let i=0;i<4;i++){
  click("featured",i);const v=api.getLook();if(v[0]!==[10,10,8,8][i]||v[2]!==[3,8,3,8][i])throw Error("featured");
 }
+list.quickGlasses.onclick();if(api.getLook()[8]!==1)throw Error('por oculos');
+click("featured",0);list.quickGlasses.onclick();click("featured",1);
+if(api.getLook()[8]!==0)throw Error('tirar oculos');
 const limits=JSON.parse('['+load('Wardrobe.cs').match(/Limits=\{([^}]+)\}/)[1]+']');
 if(api.limits.join()!=limits.join())throw Error('limits');
 let total=0,items=0;

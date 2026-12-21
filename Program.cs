@@ -136,7 +136,7 @@ internal sealed class MascotWindow : Window
         transform.Children.Add(spriteScale); transform.Children.Add(tilt); transform.Children.Add(offset);
         sprite.RenderTransform = transform;
         sprite.Cursor = Cursors.Hand;
-        RenderOptions.SetBitmapScalingMode(sprite, BitmapScalingMode.NearestNeighbor);
+        RenderOptions.SetBitmapScalingMode(sprite, BitmapScalingMode.HighQuality);
         Grid.SetRow(sprite, 1);
         Grid.SetRowSpan(fx.Canopy,2);
         fx.Canopy.VerticalAlignment=VerticalAlignment.Bottom;fx.Canopy.Height=252;
@@ -212,6 +212,7 @@ internal sealed class MascotWindow : Window
             var group=new MenuItem{Header=title}; menu.Items.Add(group); return group;
         }
         Item("Armário…", OpenCloset);
+        Item("Tirar óculos",RemoveGlasses);
         menu.Items.Add(new Separator());
         Item("Beijinho",()=>SelectTouch(Touch.Kisses));
         Item("Carinho",()=>SelectTouch(Touch.Strokes));
@@ -254,7 +255,7 @@ internal sealed class MascotWindow : Window
         Item("Conectar celular (mesmo Wi-Fi)", ConnectPhone);
         Item("Desconectar celular", () => { phone?.Dispose(); phone=null; pending=null; });
         var art=Group("Cartelas");
-        Item("Usar cartelas 3.3", BuiltIn,art);
+        Item("Usar cartelas 3.4", BuiltIn,art);
         Item("Importar cartelas antigas nesta sessão…", ImportSprite,art);
         Item("Colar imagem da área de transferência", Paste,art);
         Item("Abrir pasta das cartelas", OpenAlbum,art);
@@ -297,6 +298,7 @@ internal sealed class MascotWindow : Window
         var menu = new WinForms.ContextMenuStrip();
         void Item(string text, Action action) => menu.Items.Add(text, null, (_, _) => Dispatcher.Invoke(action));
         Item("Armário…",OpenCloset);
+        Item("Tirar óculos",RemoveGlasses);
         Item("Conectar celular", ConnectPhone);
         Item("Importar cartelas", ImportSprite);
         Item("Abrir pasta das cartelas",OpenAlbum);
@@ -338,7 +340,7 @@ internal sealed class MascotWindow : Window
     private int Use(BitmapSource sheet)
     {
         if(Extras.IsEmbeddedArt(sheet))
-            throw new InvalidDataException("Essa cartela já vem na versão 3.3. Para recuperar as poses da 2.0, selecione Eduarda-96.png ou os dois arquivos Movimentos e Brincadeiras.");
+            throw new InvalidDataException("Essa cartela já vem na versão 3.4. Para recuperar as poses da 2.0, selecione Eduarda-96.png ou os dois arquivos Movimentos e Brincadeiras.");
         int kind=Atlas.Identify(sheet);
         var contents=Atlas.Slice(sheet,kind);
         switch(kind)
@@ -867,11 +869,11 @@ internal sealed class MascotWindow : Window
         fx.Elapsed=t;
         fx.Action=mood is Mood.Rainbow or Mood.Reply or Mood.Scroll or Mood.Selfie or Mood.Boss ? mood:Mood.Idle;
         if(mood==Mood.Drag && sick)roll+=Math.Sin(8*t)*5;
-        if(fx.Opening>0)(fx.LeftHand,fx.RightHand)=Glide.Hands(frame,dx,bob,roll,sx,scale,!closet.Plain,mood==Mood.Land);
+        if(fx.Opening>0)(fx.LeftHand,fx.RightHand)=Glide.Hands(frame,dx,bob,roll,sx,scale,true,mood==Mood.Land);
         if(frame!=shownFrame)
         {
             var src=OutfitSource(frame);
-            sprite.Margin=new Thickness(0,closet.Plain?0:-31.5*factor,0,0);
+            sprite.Margin=new Thickness(0,closet.Plain&&!Doll.BuiltIn(src,frame)?0:-31.5*factor,0,0);
             sprite.Source=closet.Frame(src,frame);shownFrame=frame;
         }
         spriteScale.ScaleX=facing*sx; spriteScale.ScaleY=scale;
@@ -1033,7 +1035,7 @@ internal sealed class MascotWindow : Window
                 Wear(outfit);
                 armario?.SelectLook(outfit);
             }
-            var avatar=Convert.ToBase64String(Wardrobe.Preview(OutfitSource(pose),outfit,pose));
+            var avatar=Convert.ToBase64String(Wardrobe.Preview(OutfitSource(pose),outfit,pose,2));
             var pieces=path=="/catalog"?Catalog.Miniatures():null;
             if(path=="/current"&&(outfit[0]>=19||outfit[2]>=13))
             {
@@ -1081,6 +1083,15 @@ internal sealed class MascotWindow : Window
         else RenderFrame();
     }
 
+    private void RemoveGlasses()
+    {
+        try
+        {
+            var next=closet.Current.ToArray();next[8]=0;
+            Wear(next);armario?.SelectLook(next);
+        }
+        catch(Exception ex){Error(ex);}
+    }
     private void OpenCloset()
     {
         if(armario!=null)

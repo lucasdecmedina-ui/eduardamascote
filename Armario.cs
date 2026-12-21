@@ -66,7 +66,9 @@ internal sealed class Armario : Window
     private readonly Func<int,ImageSource> source;
     private readonly Action<int[]> apply;
     private readonly Wardrobe preview=new();
-    private readonly Image display=new(){Width=250,Height=270,Stretch=Stretch.Uniform};
+    private readonly Image display=new(){Width=250,Height=251,Stretch=Stretch.Uniform};
+    private readonly Button glasses;
+    private int lastPair=1;
     private readonly TextBlock poseLabel=Label("",13);
     private readonly TextBlock state=Label("",12);
     private readonly StackPanel editor=new();
@@ -92,7 +94,7 @@ internal sealed class Armario : Window
     }
     internal Armario(int[] current,Func<int,ImageSource> get,Action<int[]> commit,bool loadSaved=true)
     {
-        Title="Armário da Eduarda  •  3.3";WindowStartupLocation=WindowStartupLocation.CenterScreen;
+        Title="Armário da Eduarda  •  3.4";WindowStartupLocation=WindowStartupLocation.CenterScreen;
         Background=Ink("fff9f6");FontFamily=new FontFamily("Segoe UI");UseLayoutRounding=true;
         Width=Math.Min(808,SystemParameters.WorkArea.Width); Height=Math.Min(699,SystemParameters.WorkArea.Height);
         ResizeMode=ResizeMode.CanMinimize;Topmost=true;
@@ -110,7 +112,7 @@ internal sealed class Armario : Window
         var header=Label("Armário da Eduarda",23,true);header.Margin=new Thickness(2,0,0,13);
         left.Children.Add(header);
         var stage=new StackPanel();
-        RenderOptions.SetBitmapScalingMode(display,BitmapScalingMode.NearestNeighbor);
+        RenderOptions.SetBitmapScalingMode(display,BitmapScalingMode.HighQuality);
         stage.Children.Add(display);
         var turns=new DockPanel{Margin=new Thickness(8,2,8,9)};
         var prev=Key("‹",()=>Move(-1));var next=Key("›",()=>Move(1));
@@ -120,6 +122,12 @@ internal sealed class Armario : Window
         turns.Children.Add(prev);turns.Children.Add(next);poseLabel.TextAlignment=TextAlignment.Center;
         turns.Children.Add(poseLabel);stage.Children.Add(turns);
         left.Children.Add(new Border{Background=Ink("f2e6fa"),CornerRadius=new CornerRadius(18),Child=stage});
+        glasses=Key("Tirar óculos",()=>
+        {
+            if(look[8]!=0){lastPair=look[8];look[8]=0;}else look[8]=lastPair;
+            Refresh();PaintEditor();
+        });
+        left.Children.Add(glasses);
         TitleRow(left,"Meus looks no PC");
         left.Children.Add(favorites);left.Children.Add(Key("♡  Salvar look",Save));
         canvas.Children.Add(left);
@@ -144,7 +152,7 @@ internal sealed class Armario : Window
             var outfit=new StackPanel();
             outfit.Children.Add(new Image{Source=model.Frame(source(0),0),Height=73,Width=84});
             outfit.Children.Add(new TextBlock{Text=titles[k],TextAlignment=TextAlignment.Center,FontSize=12});
-            var pick=Key(outfit,()=>SelectLook(style));pick.Padding=new Thickness(0,0,0,4);
+            var pick=Key(outfit,()=>{var snap=style.ToArray();snap[8]=look[8];SelectLook(snap);});pick.Padding=new Thickness(0,0,0,4);
             pick.Background=Ink(k%2==0?"ffeaf0":"f1eafa");picks.Children.Add(pick);
         }
         collection.Children.Add(picks);DockPanel.SetDock(collection,Dock.Top);
@@ -159,6 +167,12 @@ internal sealed class Armario : Window
     private void DrawPose()
     {
         var (n,title)=Views[pose];poseLabel.Text=title;
+        if(Doll.BuiltIn(source(n),n))
+        {
+            int skip=look[6]==0?26:0;
+            display.Source=new CroppedBitmap(Doll.Render(n,look,2),new Int32Rect(54,skip*2,372,444-skip*2));
+            return;
+        }
         var img=preview.Frame(source(n),n);
         if(img is BitmapSource b && b.PixelWidth==240)
         {
@@ -219,6 +233,7 @@ internal sealed class Armario : Window
     private void Refresh()
     {
         state.Text="Confira a prévia e clique em Vestir a Eduarda.";
+        glasses.Content=look[8]==0?"Colocar óculos":"Tirar óculos";
         preview.Set(look,false);DrawPose();
     }
     private void Choose(Rack rack,int id)
